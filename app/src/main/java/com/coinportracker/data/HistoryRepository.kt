@@ -106,6 +106,12 @@ class HistoryRepository(
     data class StakeRewardInfoW(val walletId: Long, val info: StakeRewardInfo)
 
     private val hourly = HashMap<String, java.util.TreeMap<Long, Double>>()
+    private val _hourlyView = MutableStateFlow<Map<String, java.util.NavigableMap<Long, Double>>>(emptyMap())
+    /** Preços horários já conhecidos (USD, chave DefiLlama → hora em segundos): base do custo estimado no Contábil. */
+    val hourlyPrices: StateFlow<Map<String, java.util.NavigableMap<Long, Double>>> = _hourlyView.asStateFlow()
+    private fun publishHourly() { _hourlyView.value = synchronized(hourly) { hourly.mapValues { java.util.TreeMap(it.value) } } }
+    /** Carrega o cache de preços horários (sem rede) para o Contábil abrir já com valores. */
+    suspend fun warmHourly() = withContext(Dispatchers.IO) { loadHourly(); publishHourly() }
     private val seriesCache = HashMap<String, Pair<Long, Map<String, List<PricePoint>>>>()
     private val goneOk = HashMap<String, Boolean>()
     /** Uma nova tentativa por transação sem detalhes a cada abertura do app (sem insistir em transações que nunca têm valores). */
@@ -312,7 +318,7 @@ class HistoryRepository(
         // instantes que precisam de preço (arredondados à hora)
         val want = HashMap<String, MutableSet<Long>>()
         fun need(k: String?, t: Long) { if (k != null) want.getOrPut(k) { HashSet() } += t / 3_600_000L * 3600L }
-        for (m in inp.movements) if (m.delta > 0 && m.kind != FlowKind.INTERNAL || m.kind == FlowKind.TRADE_OUT) need(pk(m), m.t)
+        for (m in inp.movements) if (m.delta > 0 && m.kind != FlowKind.INTERNAL || m.kind == FlowKind.TRADE_OUT || m.kind == FlowKind.WITHDRAW) need(pk(m), m.t)
         for (c in inp.coverage) c.knownFrom?.let { t -> inp.positions.filter { it.id.walletId == c.walletId && it.id.network == c.network }.forEach { need(it.priceKey, t) } }
         for (a in inp.accruals) need(posBy[a.pos]?.priceKey, a.start + (now - a.start) / 2)
         loadHourly()
@@ -322,6 +328,7 @@ class HistoryRepository(
             for ((k, pts) in got) { val m = hourly.getOrPut(k) { java.util.TreeMap() }; for (p in pts) m[p.t / 3_600_000L * 3600L] = p.usd }
             saveHourly()
         }
+        publishHourly()
         val current = inp.positions.mapNotNull { p -> p.priceKey?.let { k -> p.currentPrice?.let { k to it } } }.toMap()
         fun priceAt(k: String?, t: Long): Double? {
             if (k == null) return null

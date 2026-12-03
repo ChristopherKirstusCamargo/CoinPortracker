@@ -20,7 +20,8 @@ object TaxCsv {
         b.appendLine("CoinPortracker — Informe de rendimentos")
         b.appendLine("Regras;${report.rules.label};versão ${report.rules.version};a partir de ${report.rules.effectiveFrom}")
         b.appendLine("Gerado em;${dt.format(Instant.ofEpochMilli(report.generatedAt).atZone(z))}")
-        report.investedTotal?.let { b.appendLine("Total pago informado (rateio);${money(it)}") }
+        report.investedTotal?.let { b.appendLine("Valor investido informado (rateio);${money(it)}") }
+        b.appendLine("Custo dos lotes de compra;${money(report.purchaseCostBrl)};exato (extratos);${money(report.exactCostBrl)};operações importadas;${report.importedTrades}")
         b.appendLine(report.rules.disclaimer)
         b.appendLine()
 
@@ -34,10 +35,10 @@ object TaxCsv {
         b.appendLine()
 
         b.appendLine("LIVRO DE AQUISIÇÃO")
-        b.appendLine(listOf("Data","Ativo","Quantidade","Custo (R$)","Origem","Estimado","Carteira","Hash").joinToString(";"))
+        b.appendLine(listOf("Data","Ativo","Quantidade","Custo (R$)","Origem","Fonte","Estimado","Carteira","Hash").joinToString(";"))
         for (l in report.lots) {
             val origin = when (l.origin) { LotOrigin.PURCHASE -> "Compra / entrada"; LotOrigin.REWARD -> "Rendimento de staking" }
-            b.appendLine(listOf(l.acquiredOn.toString(), cell(l.symbol), dec(l.qty), money(l.costBrl), origin, if (l.estimated) "sim" else "não", cell(l.walletName ?: ""), l.hash ?: "").joinToString(";"))
+            b.appendLine(listOf(l.acquiredOn.toString(), cell(l.symbol), dec(l.qty), money(l.costBrl), origin, l.source.label, if (l.estimated) "sim" else "não", cell(l.walletName ?: ""), l.hash ?: "").joinToString(";"))
         }
         b.appendLine()
 
@@ -51,6 +52,13 @@ object TaxCsv {
         b.appendLine(listOf("Mês","Ativo","Quantidade","Valor da alienação (R$)","Custo (R$)","Ganho (R$)","Estimado","Hash").joinToString(";"))
         for (m in report.months) for (d in m.disposals) {
             b.appendLine(listOf(d.month.toString(), cell(d.symbol), dec(d.qty), money(d.proceedsBrl), money(d.costBrl), money(d.gainBrl), if (d.estimated) "sim" else "não", d.hash ?: "").joinToString(";"))
+        }
+        b.appendLine()
+
+        b.appendLine("TRANSFERÊNCIAS (não são compra nem venda)")
+        b.appendLine(listOf("Data","Ativo","Quantidade","Tipo","Carteira","Hash").joinToString(";"))
+        for (t in report.transfers) {
+            b.appendLine(listOf(Instant.ofEpochMilli(t.t).atZone(z).toLocalDate().toString(), cell(t.symbol), dec(t.qty), cell(t.label), cell(t.walletName ?: ""), t.hash ?: "").joinToString(";"))
         }
         b.appendLine()
 

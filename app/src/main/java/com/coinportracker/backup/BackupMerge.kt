@@ -46,7 +46,7 @@ object BackupMerge {
     fun remapStates(rows: List<HistoryStateEntity>, map: Map<Long, Long>) = rows.mapNotNull { r -> map[r.walletId]?.let { r.copy(walletId = it) } }
 
     /** Chaves do cache local que valem a pena restaurar (recompensas de staking, épocas e preços por hora já lidos). */
-    val CACHE_KEYS = setOf("stake:rewards:v3", "stake:views:v1", "stake:epochs:v1", "prices:hourly:v3")
+    val CACHE_KEYS = setOf("stake:rewards:v3", "stake:views:v1", "stake:epochs:v1", "prices:hourly:v3", com.coinportracker.accounting.AccountingRepository.TRADES_KEY)
 
     /** Cache de staking com IDs de carteira remapeados (os JSONs guardam "walletId"). */
     fun remapCacheJson(json: String, map: Map<Long, Long>): String =

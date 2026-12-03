@@ -38,6 +38,11 @@ interface UiModel {
     /** v5: histórico completo para o Contábil (a lista da tela de Atividade é limitada às mais recentes). */
     val allActivity: StateFlow<List<com.coinportracker.database.ChainActivityEntity>> get() = activity
     val allTx: StateFlow<List<com.coinportracker.database.TransactionEntity>>
+    /** 15.0: preços históricos, câmbio diário e compras importadas para o Contábil. */
+    val accounting: StateFlow<com.coinportracker.accounting.AccountingInputs> get() = NO_ACCT
+    /** 15.0: importa um extrato de corretora (CSV) e devolve o resumo da importação. */
+    fun importExchangeCsv(uri: Uri, onDone: (com.coinportracker.accounting.AccountingRepository.ImportResult) -> Unit) {}
+    fun clearExchangeImports() {}
     fun addWatchWallet(address: String, name: String, kind: com.coinportracker.onchain.AddressKind? = null, onDone: (Boolean) -> Unit)
     fun addWallet(name: String, type: String)
     fun renameWallet(id: Long, name: String)
@@ -50,5 +55,6 @@ interface UiModel {
     fun deleteAlert(a: com.coinportracker.database.AlertEntity)
 }
 
+private val NO_ACCT: StateFlow<com.coinportracker.accounting.AccountingInputs> = kotlinx.coroutines.flow.MutableStateFlow(com.coinportracker.accounting.AccountingInputs())
 private val NO_SIGS: StateFlow<Set<String>> = kotlinx.coroutines.flow.MutableStateFlow(emptySet())
 private val NO_HIST: StateFlow<com.coinportracker.data.HistoryStatus> = kotlinx.coroutines.flow.MutableStateFlow(com.coinportracker.data.HistoryStatus())

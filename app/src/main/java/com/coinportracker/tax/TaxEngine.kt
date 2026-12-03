@@ -10,6 +10,9 @@ import java.time.ZoneId
 
 enum class LotOrigin { PURCHASE, REWARD }
 
+/** De onde veio o lote: extrato da corretora (valor exato), blockchain (preço do dia, estimado), staking ou saldo inicial. */
+enum class LotSource(val label: String) { EXCHANGE("Corretora"), CHAIN("Blockchain"), REWARD("Staking"), OPENING("Saldo inicial") }
+
 data class TaxLotEvent(
     val timestamp: Long,
     val asset: String,
@@ -20,6 +23,7 @@ data class TaxLotEvent(
     val walletName: String? = null,
     val unitBrl: BigDecimal? = null,
     val estimatedPrice: Boolean = true,
+    val source: LotSource = LotSource.CHAIN,
 )
 
 data class AcquisitionLot(
@@ -32,6 +36,7 @@ data class AcquisitionLot(
     val estimated: Boolean,
     val hash: String? = null,
     val walletName: String? = null,
+    val source: LotSource = LotSource.CHAIN,
 )
 
 data class YearHolding(
@@ -59,6 +64,8 @@ data class MonthlyDisposal(
     val gainBrl: BigDecimal,
     val estimated: Boolean,
     val hash: String? = null,
+    val source: LotSource = LotSource.CHAIN,
+    val date: LocalDate? = null,
 )
 
 data class MonthSummary(
@@ -94,6 +101,13 @@ data class TaxReport(
     val stakingIncome: List<StakingIncomeRow>,
     val notes: List<String>,
     val years: List<Int>,
+    /** Transferências reconhecidas (entre carteiras próprias, corretora ↔ carteira): não são compra nem venda. */
+    val transfers: List<com.coinportracker.accounting.TransferRow> = emptyList(),
+    /** Soma do custo dos lotes de compra que vieram do extrato da corretora (valor exato). */
+    val exactCostBrl: BigDecimal = BigDecimal.ZERO,
+    /** Soma do custo de todos os lotes de compra. */
+    val purchaseCostBrl: BigDecimal = BigDecimal.ZERO,
+    val importedTrades: Int = 0,
 )
 
 data class TaxPosition(val asset: String, val symbol: String, val qty: BigDecimal, val priceBrl: BigDecimal?)
@@ -120,10 +134,13 @@ object TaxEngine {
         walletHint: String? = null,
     ): TaxReport {
         val notes = ArrayList<String>()
+        val hasExact = events.any { it.source == LotSource.EXCHANGE }
         if (investedBrl != null && investedBrl.signum() > 0) {
-            notes += "O custo de aquisição dos lotes de compra foi rateado pelo total informado em Preço do portfólio (${brl(investedBrl)}). Não é o comprovante de cada compra."
+            notes += if (hasExact) "Compras importadas da corretora entram pelo valor do extrato. Os demais lotes dividem o restante do total informado em Valor investido (${brl(investedBrl)}), na proporção do preço de cada dia."
+            else "Os lotes dividem o total informado em Valor investido (${brl(investedBrl)}), na proporção do preço de cada dia. Não é o comprovante de cada compra."
         } else {
-            notes += "Sem total pago informado: o custo usa o preço de mercado na data da movimentação, quando existe. Lotes sem preço ficam sem custo e o informe fica incompleto."
+            notes += if (hasExact) "Compras importadas da corretora entram pelo valor do extrato. Os demais lotes usam o preço de mercado do dia da entrada."
+            else "Sem total pago informado: cada lote usa o preço de mercado do dia da entrada. Lotes sem preço ficam sem custo."
         }
         notes += "Posições em 31/12 entram pelo custo de aquisição, nunca pelo valor de mercado."
         notes += "A isenção mensal de ${brl(rules.exemption())} considera o total alienado no mês, de todos os criptoativos juntos."
@@ -133,15 +150,15 @@ object TaxEngine {
         val incoming = events.filter { it.timestamp > 0 && it.qty.signum() > 0 }
         val openings = residualOpenings(incoming, positions, today, zone)
         if (openings.isNotEmpty()) {
-            notes += "O histórico on-chain não explica toda a posição atual. A diferença entrou como lote estimado em 01/01/${today.year}, para o informe do ano corrente acompanhar o portfólio. Anos anteriores ficam só com o histórico conhecido."
+            notes += "O histórico on-chain não explica toda a posição atual. A diferença entrou como saldo inicial estimado em 01/01/${today.year}. Anos anteriores usam só o histórico conhecido."
         }
         val ordered = (openings + incoming).sortedWith(compareBy({ it.timestamp }, { it.kind }))
         val costs = assignPurchaseCosts(ordered, positions, investedBrl)
-        val allocated = investedBrl != null && investedBrl.signum() > 0 && costs.values.any { it.origin == LotOrigin.PURCHASE }
+        val allocated = investedBrl != null && investedBrl.signum() > 0 && ordered.withIndex().any { (i, e) -> costs[i]?.origin == LotOrigin.PURCHASE && e.source != LotSource.EXCHANGE }
 
         val full = replay(ordered, costs, Long.MAX_VALUE, zone)
         if (full.lots.any { it.estimated } || full.disposals.any { it.estimated }) {
-            notes += "Itens marcados como estimados usam preço de mercado na data ou o rateio do total pago. Guarde seus comprovantes."
+            notes += "Itens marcados como estimados usam o preço do dia ou o rateio do total pago. Guarde os comprovantes."
         }
 
         val years = LinkedHashSet<Int>()
@@ -184,6 +201,9 @@ object TaxEngine {
             stakingIncome = full.income.sortedBy { it.date },
             notes = notes,
             years = years.sorted(),
+            exactCostBrl = full.lots.filter { it.origin == LotOrigin.PURCHASE && it.source == LotSource.EXCHANGE }.fold(ZERO) { a, l -> a.add(l.costBrl, MC) },
+            purchaseCostBrl = full.lots.filter { it.origin == LotOrigin.PURCHASE }.fold(ZERO) { a, l -> a.add(l.costBrl, MC) },
+            importedTrades = events.count { it.source == LotSource.EXCHANGE },
         )
     }
 
@@ -229,6 +249,7 @@ object TaxEngine {
                 kind = "IN",
                 unitBrl = head.priceBrl,
                 estimatedPrice = true,
+                source = LotSource.OPENING,
             )
         }
         return out
@@ -236,13 +257,15 @@ object TaxEngine {
 
     private fun assignPurchaseCosts(events: List<TaxLotEvent>, positions: List<TaxPosition>, invested: BigDecimal?): Map<Int, Assigned> {
         val out = HashMap<Int, Assigned>()
-        val purchaseIdx = ArrayList<Int>()
+        val scalable = ArrayList<Int>()
+        var exactSum = ZERO
         events.forEachIndexed { i, e ->
             when (e.kind) {
                 "IN", "SWAP_IN" -> {
-                    purchaseIdx += i
                     val c = e.unitBrl?.let { e.qty.multiply(it, MC) } ?: ZERO
-                    out[i] = Assigned(c, e.estimatedPrice || e.unitBrl == null, LotOrigin.PURCHASE)
+                    // extrato da corretora: valor exato, nunca entra no rateio
+                    if (e.source == LotSource.EXCHANGE && e.unitBrl != null) { exactSum = exactSum.add(c, MC); out[i] = Assigned(c, e.estimatedPrice, LotOrigin.PURCHASE) }
+                    else { scalable += i; out[i] = Assigned(c, e.estimatedPrice || e.unitBrl == null, LotOrigin.PURCHASE) }
                 }
                 "REWARD" -> {
                     val c = e.unitBrl?.let { e.qty.multiply(it, MC) } ?: ZERO
@@ -250,8 +273,9 @@ object TaxEngine {
                 }
             }
         }
-        if (invested == null || invested.signum() <= 0 || purchaseIdx.isEmpty()) return out
-        val weights = purchaseIdx.map { i ->
+        val pool = invested?.subtract(exactSum, MC)
+        if (pool == null || pool.signum() <= 0 || scalable.isEmpty()) return out
+        val weights = scalable.map { i ->
             val e = events[i]
             val assigned = out[i]!!.costBrl
             if (assigned.signum() > 0) assigned
@@ -262,16 +286,16 @@ object TaxEngine {
         }
         val sum = weights.fold(ZERO) { a, w -> a.add(w, MC) }
         if (sum.signum() <= 0) {
-            val each = invested.divide(BigDecimal(purchaseIdx.size), MC)
-            purchaseIdx.forEachIndexed { k, i ->
-                val c = if (k == purchaseIdx.lastIndex) invested.subtract(each.multiply(BigDecimal(k), MC), MC) else each
+            val each = pool.divide(BigDecimal(scalable.size), MC)
+            scalable.forEachIndexed { k, i ->
+                val c = if (k == scalable.lastIndex) pool.subtract(each.multiply(BigDecimal(k), MC), MC) else each
                 out[i] = Assigned(c, true, LotOrigin.PURCHASE)
             }
             return out
         }
         var acc = ZERO
-        purchaseIdx.forEachIndexed { k, i ->
-            val c = if (k == purchaseIdx.lastIndex) invested.subtract(acc) else invested.multiply(weights[k], MC).divide(sum, MC)
+        scalable.forEachIndexed { k, i ->
+            val c = if (k == scalable.lastIndex) pool.subtract(acc) else pool.multiply(weights[k], MC).divide(sum, MC)
             acc = acc.add(c, MC)
             out[i] = Assigned(c, true, LotOrigin.PURCHASE)
         }
@@ -294,7 +318,7 @@ object TaxEngine {
                     b.qty = b.qty.add(e.qty, MC)
                     b.cost = b.cost.add(a.costBrl, MC)
                     if (a.estimated) b.estimated = true
-                    val lot = AcquisitionLot(e.asset, e.symbol, day(e.timestamp), e.qty, a.costBrl, a.origin, a.estimated, e.hash, e.walletName)
+                    val lot = AcquisitionLot(e.asset, e.symbol, day(e.timestamp), e.qty, a.costBrl, a.origin, a.estimated, e.hash, e.walletName, e.source)
                     lots += lot
                     if (a.origin == LotOrigin.REWARD) {
                         income += StakingIncomeRow(day(e.timestamp), e.symbol, e.qty, a.costBrl.takeIf { it.signum() > 0 }, a.estimated, e.hash)
@@ -313,6 +337,7 @@ object TaxEngine {
                         asset = e.asset, symbol = e.symbol, qty = e.qty,
                         proceedsBrl = proceeds, costBrl = cost, gainBrl = proceeds.subtract(cost, MC),
                         estimated = b.estimated || e.estimatedPrice || e.unitBrl == null, hash = e.hash,
+                        source = e.source, date = day(e.timestamp),
                     )
                 }
             }

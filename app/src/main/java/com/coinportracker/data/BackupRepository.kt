@@ -171,8 +171,14 @@ class BackupRepository(
                 BackupMerge.absent(curStates, BackupMerge.remapStates(d.historyStates, wmap)) { "${it.walletId}|${it.network}" }.forEach { db.chain().upsertHistoryState(it); rows++ }
                 val snaps = BackupMerge.absent(db.chain().snapshots(0), d.valueSnapshots) { it.t }
                 snaps.forEach { db.chain().upsertSnapshot(it) }; rows += snaps.size
-                for (c in d.cache) if (c.key in BackupMerge.CACHE_KEYS && db.marketCache().get(c.key) == null)
-                    db.marketCache().upsert(c.copy(json = BackupMerge.remapCacheJson(c.json, wmap)))
+                for (c in d.cache) {
+                    if (c.key !in BackupMerge.CACHE_KEYS) continue
+                    val cur = db.marketCache().get(c.key)
+                    // compras importadas da corretora: une com as já existentes (sem repetir)
+                    if (c.key == com.coinportracker.accounting.AccountingRepository.TRADES_KEY) {
+                        db.marketCache().upsert(c.copy(json = com.coinportracker.accounting.AccountingRepository.mergeJson(cur?.json, c.json)))
+                    } else if (cur == null) db.marketCache().upsert(c.copy(json = BackupMerge.remapCacheJson(c.json, wmap)))
+                }
             }
             // ajustes, regras fiscais e Dev (os anteriores ficaram guardados para desfazer)
             if (p.settings.isNotEmpty()) settings.importMap(p.settings)

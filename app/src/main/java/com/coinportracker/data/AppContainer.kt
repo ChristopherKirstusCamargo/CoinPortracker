@@ -47,6 +47,7 @@ class AppContainer(private val context: Context, val db: AppDatabase = AppDataba
     val history = HistoryRepository(db, evmScanner, solScanner, btcScanner, priceService, com.coinportracker.onchain.StakeRewardsReader(rpc),
         fxBackfill = { day -> market.refreshFxHistory(day) })
     val reports = ReportGenerator()
+    val accounting = com.coinportracker.accounting.AccountingRepository(db)
     val hub by lazy { PortfolioHub(this, scope) }
 
     init {

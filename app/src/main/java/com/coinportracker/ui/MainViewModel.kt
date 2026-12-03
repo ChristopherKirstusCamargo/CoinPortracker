@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
     override val allActivity = c.chain.activity(100_000).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     override val allTx = c.db.transactions().observeLatest(400).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     override val alerts = c.db.alerts().observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    override val accounting: StateFlow<com.coinportracker.accounting.AccountingInputs> = kotlinx.coroutines.flow.combine(
+        c.history.hourlyPrices,
+        c.db.fx().observeAll().map { l -> java.util.TreeMap<Long, java.math.BigDecimal>().apply { l.forEach { f -> f.usdBrl.toBigDecimalOrNull()?.let { put(f.epochDay, it) } } } },
+        c.accounting.trades,
+    ) { h, fx, tr -> com.coinportracker.accounting.AccountingInputs(h, fx, tr) }
+        .onStart { viewModelScope.launch { runCatching { c.history.warmHourly() } } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.coinportracker.accounting.AccountingInputs())
+
+    override fun importExchangeCsv(uri: android.net.Uri, onDone: (com.coinportracker.accounting.AccountingRepository.ImportResult) -> Unit) {
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val ctx = getApplication<Application>()
+                    val name = ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cur -> if (cur.moveToFirst()) cur.getString(0) else null } ?: ""
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                    val text = String(bytes, Charsets.UTF_8).let { t -> if (t.contains('\uFFFD')) String(bytes, Charsets.ISO_8859_1) else t }
+                    c.accounting.import(text, name)
+                }.getOrElse { com.coinportracker.accounting.AccountingRepository.ImportResult("", 0, 0, 0, "Não foi possível ler o arquivo.") }
+            }
+            onDone(r)
+        }
+    }
+
+    override fun clearExchangeImports() { viewModelScope.launch(Dispatchers.IO) { c.accounting.clear() } }
 
     private var lastBalanceSuccess = 0L
     private var lastBalanceAttempt = 0L

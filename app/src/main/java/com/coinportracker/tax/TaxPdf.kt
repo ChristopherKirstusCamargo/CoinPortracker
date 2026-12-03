@@ -59,7 +59,8 @@ object TaxPdf {
         line(title, "Informe de rendimentos")
         line(small, report.rules.label + "  ·  versão " + report.rules.version)
         line(small, "Regras vigentes em ${report.rules.effectiveFrom}  ·  gerado em ${dateFmt.format(Instant.ofEpochMilli(report.generatedAt).atZone(z))}")
-        report.investedTotal?.let { line(small, "Total pago informado (rateio): ${money(it)}") }
+        report.investedTotal?.let { line(small, "Valor investido informado (rateio): ${money(it)}") }
+        line(small, "Custo dos lotes de compra ${money(report.purchaseCostBrl)}  ·  exato por extrato ${money(report.exactCostBrl)}  ·  ${report.importedTrades} operações importadas")
         gap(6f)
         line(small, report.rules.disclaimer)
         gap(12f)
@@ -78,10 +79,10 @@ object TaxPdf {
         }
 
         gap(12f); line(bold, "Livro de aquisição")
-        if (report.lots.isEmpty()) line(body, "Nenhum lote montado a partir da blockchain.")
+        if (report.lots.isEmpty()) line(body, "Nenhum lote de aquisição.")
         for (l in report.lots) {
             val origin = if (l.origin == LotOrigin.REWARD) "rendimento" else "entrada"
-            line(body, "${l.acquiredOn}  ${l.symbol}  ${dec(l.qty)}  ·  ${money(l.costBrl)}  ·  $origin" + if (l.estimated) "  ·  estimado" else "")
+            line(body, "${l.acquiredOn}  ${l.symbol}  ${dec(l.qty)}  ·  ${money(l.costBrl)}  ·  $origin · ${l.source.label}" + if (l.estimated) "  ·  estimado" else "")
         }
 
         gap(12f); line(bold, "Alienações por mês  ·  isenção ${money(report.rules.exemption())}")
@@ -91,6 +92,10 @@ object TaxPdf {
             line(body, "${m.month}  alienado ${money(m.proceedsBrl)}  ·  ganho ${money(m.gainBrl)}  ·  $sit" + if (m.estimated) "  ·  estimado" else "")
             for (d in m.disposals) line(small, "    ${d.symbol}  ${dec(d.qty)}  ·  ${money(d.proceedsBrl)} − custo ${money(d.costBrl)} = ${money(d.gainBrl)}", 8f)
         }
+
+        gap(12f); line(bold, "Transferências (não são compra nem venda)")
+        if (report.transfers.isEmpty()) line(body, "Nenhuma transferência reconhecida.")
+        for (t in report.transfers) line(small, "${Instant.ofEpochMilli(t.t).atZone(z).toLocalDate()}  ${t.symbol}  ${dec(t.qty)}  ·  ${t.label}" + (t.walletName?.let { "  ·  $it" } ?: ""))
 
         gap(12f); line(bold, "Rendimentos de staking")
         if (report.stakingIncome.isEmpty()) line(body, "Nenhum rendimento de staking identificado.")

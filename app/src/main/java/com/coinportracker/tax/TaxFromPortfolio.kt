@@ -13,11 +13,19 @@ object TaxFromPortfolio {
      * (nunca venda/compra) e as recompensas de staking nativo (que não aparecem como transação) como rendimento.
      */
     fun report(h: HubState, activity: List<com.coinportracker.database.ChainActivityEntity>, stakeSignatures: Set<String>, rules: TaxRules,
-               now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): TaxReport {
+               now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+               inputs: com.coinportracker.accounting.AccountingInputs = com.coinportracker.accounting.AccountingInputs()): TaxReport {
         val ids = h.wallets.map { it.id }.toSet()
         val classified = com.coinportracker.data.ActivityClassifier.classify(activity.filter { it.walletId in ids }, stakeSignatures)
-        return TaxEngine.build(
-            events = events(h, classified) + stakingRewardEvents(h, now, zone),
+        val prices = currentPrices(h)
+        val keys = priceKeys(h)
+        val ledger = com.coinportracker.accounting.AccountingBook.build(
+            classified, inputs, h.wallets.associate { it.id to it.name }, h.fx,
+            currentUsd = { k, sym -> (k?.let { prices[it] }) ?: prices[sym.uppercase()] },
+            priceKeyOf = { sym -> keys[sym.uppercase()] ?: KNOWN_KEYS[sym.uppercase()] },
+        )
+        val r = TaxEngine.build(
+            events = ledger.events + stakingRewardEvents(h, now, zone),
             positions = positions(h),
             investedBrl = investedBrl(h),
             rules = rules,
@@ -25,6 +33,35 @@ object TaxFromPortfolio {
             zone = zone,
             walletHint = walletHint(h),
         )
+        return r.copy(transfers = ledger.transfers)
+    }
+
+    private val KNOWN_KEYS = mapOf("BTC" to "coingecko:bitcoin", "SOL" to "coingecko:solana", "ETH" to "coingecko:ethereum",
+        "USDT" to "coingecko:tether", "USDC" to "coingecko:usd-coin", "BNB" to "coingecko:binancecoin")
+
+    private fun priceKeys(h: HubState): Map<String, String> {
+        val out = HashMap<String, String>()
+        for (a in h.agg.assets) { val k = a.priceKey ?: continue; out.putIfAbsent(a.symbol.uppercase(), k) }
+        return out
+    }
+
+    private fun currentPrices(h: HubState): Map<String, Double> {
+        val priceUsd = HashMap<String, Double>()
+        for (a in h.agg.assets) {
+            a.priceUsd?.let { p ->
+                priceUsd[a.symbol.uppercase()] = p
+                priceUsd[a.key] = p
+                a.priceKey?.let { priceUsd[it] = p }
+                a.parts.forEach { part ->
+                    part.priceUsd?.let { pp ->
+                        priceUsd[part.holding.symbol.uppercase()] = pp
+                        part.holding.priceKey?.let { k -> priceUsd[k] = pp }
+                        priceUsd[part.holding.tokenKey] = pp
+                    }
+                }
+            }
+        }
+        return priceUsd
     }
 
     /**
