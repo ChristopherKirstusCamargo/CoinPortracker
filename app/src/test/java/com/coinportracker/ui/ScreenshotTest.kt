@@ -1,5 +1,6 @@
 package com.coinportracker.ui
 
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.Bitmap
@@ -168,17 +169,18 @@ class ScreenshotTest {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, fontScale)) {
             CoinPortrackerTheme(theme) {
                 val nav = rememberNavController()
-                Scaffold(containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-                    bottomBar = { if (tab != null) BottomBar(nav, tab) }) { pad ->
-                    Box(Modifier.fillMaxSize().padding(pad)) { content(fake, nav) }
-                }
+                // 14.0: mesmo hospedeiro do app (conteúdo como fonte do vidro + dock flutuante por cima)
+                DockHost(nav, tab) { content(fake, nav) }
             }
             }
         }
         repeat(6) { rule.mainClock.advanceTimeBy(500); Thread.sleep(250) }
-        val v = rule.activity.window.decorView
-        val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        rule.runOnUiThread { v.draw(android.graphics.Canvas(bmp)) }
+        // 14.0: captura pelo renderizador de hardware (o vidro usa RenderNode/RenderEffect, que o canvas de software não desenha)
+        val win = rule.activity.window
+        val bmp = Bitmap.createBitmap(win.decorView.width, win.decorView.height, Bitmap.Config.ARGB_8888)
+        var copied = false
+        rule.runOnUiThread { android.view.PixelCopy.request(win, bmp, { copied = true }, android.os.Handler(android.os.Looper.getMainLooper())) }
+        repeat(20) { if (!copied) org.robolectric.shadows.ShadowLooper.idleMainLooper() }
         File(out, "$name.png").also { it.parentFile?.mkdirs() }.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -286,19 +288,19 @@ class ScreenshotTest {
     @Test fun v33ReceiveAssets() = shoot("v33/61_receber_ativos") { vm, nav -> ReceiveScreen(vm, nav, previewStep = ReceiveStep.Assets) }
 
     @Test fun v33ReceiveAddresses() = shoot("v33/62_receber_enderecos_btc", tweak = { withSecondBtc(it) }) { vm, nav ->
-        val assets = com.coinportracker.receive.ReceiveAssets.from(vm.hub.value.wallets)
+        val assets = com.coinportracker.receive.ReceiveAssets.from(vm.hub.collectAsState().value.wallets)
         val btc = assets.first { it.network == Network.BITCOIN }
         ReceiveScreen(vm, nav, previewStep = ReceiveStep.Addresses(btc))
     }
 
     @Test fun v33ReceiveQrBtc() = shoot("v33/63_receber_qr_bitcoin") { vm, nav ->
-        val assets = com.coinportracker.receive.ReceiveAssets.from(vm.hub.value.wallets)
+        val assets = com.coinportracker.receive.ReceiveAssets.from(vm.hub.collectAsState().value.wallets)
         val btc = assets.first { it.network == Network.BITCOIN }
         ReceiveScreen(vm, nav, previewStep = ReceiveStep.Qr(btc, btc.addresses[0]))
     }
 
     @Test fun v33ReceiveQrPolygon() = shoot("v33/64_receber_qr_ethereum") { vm, nav ->
-        val assets = com.coinportracker.receive.ReceiveAssets.from(vm.hub.value.wallets)
+        val assets = com.coinportracker.receive.ReceiveAssets.from(vm.hub.collectAsState().value.wallets)
         val eth = assets.first { it.network == Network.ETHEREUM }
         ReceiveScreen(vm, nav, previewStep = ReceiveStep.Qr(eth, eth.addresses[0]))
     }
