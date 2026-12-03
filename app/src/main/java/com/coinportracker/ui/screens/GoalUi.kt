@@ -43,9 +43,8 @@ fun GoalRing(h: HubState, onOpen: () -> Unit, modifier: Modifier = Modifier, siz
     val frac = g.second.toFloat().coerceIn(0f, 1f)
     val anim by animateFloatAsState(frac, com.coinportracker.ui.theme.Motion.spatial(), label = "goal")
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
-    val brush = androidx.compose.ui.graphics.Brush.linearGradient(
-        listOf(com.coinportracker.ui.theme.Palette.Cyan, com.coinportracker.ui.theme.Palette.Violet)
-    )
+    val ink = MaterialTheme.colorScheme.onSurface
+    val brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(ink.copy(alpha = 0.55f), ink))
     Box(modifier.size(size).clip(CircleShape).clickable(onClick = onOpen), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val sw = 3.5.dp.toPx()
@@ -66,7 +65,6 @@ fun GoalCard(h: HubState, onOpen: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier,
         onClick = onOpen,
         padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        accentTint = com.coinportracker.ui.theme.Palette.Cyan,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GoalRing(h, onOpen, size = 40.dp)

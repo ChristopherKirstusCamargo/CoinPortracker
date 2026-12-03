@@ -57,7 +57,7 @@ fun AnimationsSection(vm: com.coinportracker.ui.UiModel) {
     val activeScreen = if (a.screen == ScreenAnim.NONE) ScreenAnim.SLIDE else a.screen
 
     CompositionLocalProvider(LocalReducedMotion provides false, LocalAnim provides a) {
-        CpCard(Modifier.padding(top = 12.dp), accentTint = Palette.Indigo) {
+        CpCard(Modifier.padding(top = 12.dp)) {
             Text("Prévia ao vivo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             SlotText(demoText(demo), MaterialTheme.typography.displaySmall, spinOnFirst = -1)
@@ -109,7 +109,7 @@ fun AnimationsSection(vm: com.coinportracker.ui.UiModel) {
 
 @Composable
 private fun RadioDot(selected: Boolean) {
-    val accent = Palette.Indigo
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         Modifier
             .size(20.dp)
@@ -118,7 +118,7 @@ private fun RadioDot(selected: Boolean) {
             .border(1.dp, if (selected) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(Color.White))
+        if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onPrimary))
     }
 }
 
@@ -145,7 +145,7 @@ private fun SliderRow(title: String, value: String, v: Float, range: ClosedFloat
             onValueChangeFinished = { onChange(local) },
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
-                activeTrackColor = Palette.Indigo,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = LocalExtra.current.cardHigh,
             ),
         )

@@ -96,7 +96,7 @@ fun AssetDetailV2(vm: com.coinportracker.ui.UiModel, nav: NavHostController, key
                     p.size < 2 -> EmptyLine("Sem histórico de preço para este token.")
                     else -> {
                         val xs = remember(p) { LongArray(p.size) { p[it].t } }; val ys = remember(p) { FloatArray(p.size) { p[it].usd.toFloat() } }
-                        LineChart(xs, ys, changeColor(up ?: true), Modifier.fillMaxSize()) { scrub = it }
+                        LineChart(xs, ys, MaterialTheme.colorScheme.onSurface, Modifier.fillMaxSize()) { scrub = it }
                     }
                 }
             }

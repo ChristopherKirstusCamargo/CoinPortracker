@@ -76,7 +76,7 @@ fun HoldingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, pr
         Refreshable(refreshing, { vm.fullSync(true) }) {
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             com.coinportracker.ui.ScrollToTopOnReselect("assets", listState)
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp + com.coinportracker.ui.theme.LocalDockInset.current)) {
                 when (view) {
                     HoldView.ASSETS -> {
                         item(key = "sort") {

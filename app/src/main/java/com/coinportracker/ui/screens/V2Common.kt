@@ -48,17 +48,21 @@ fun upOf(d: BigDecimal?): Boolean? = when { d == null -> null; else -> d.setScal
 fun V2TopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
+            val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             Box(
-                Modifier.size(38.dp)
+                Modifier.size(40.dp)
+                    .pressScale(src, 0.88f)
                     .liquidGlass(CircleShape, GlassTier.PILL)
-                    .clickable(onClick = onBack),
+                    .clickable(src, androidx.compose.material3.ripple(bounded = false, radius = 22.dp), onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar", Modifier.size(19.dp))
             }
             Spacer(Modifier.width(12.dp))
         } else Spacer(Modifier.width(4.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // estilo X: título de aba grande e pesado; dentro de telas internas, um degrau menor ao lado do voltar
+        Text(title, style = if (onBack == null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         actions()
     }
 }

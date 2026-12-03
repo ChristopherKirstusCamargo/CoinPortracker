@@ -71,6 +71,7 @@ private fun decodeMedia(bytes: ByteArray?): BgMedia? {
  * Layout adaptativo: prévia limitada pela altura da tela; em telas largas, prévia e opções lado a lado.
  */
 @OptIn(ExperimentalLayoutApi::class)
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 @Composable
 fun ShareScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, initial: ShareOptions = ShareOptions()) {
     val h by vm.hub.collectAsStateWithLifecycle()

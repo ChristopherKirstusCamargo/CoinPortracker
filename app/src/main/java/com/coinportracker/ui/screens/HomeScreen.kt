@@ -39,6 +39,9 @@ import com.coinportracker.ui.theme.AmbientAura
 import com.coinportracker.ui.theme.GlassTier
 import com.coinportracker.ui.theme.InsetGlassGroup
 import com.coinportracker.ui.theme.liquidGlass
+import com.coinportracker.ui.theme.glassBackdrop
+import dev.chrisbanes.haze.hazeSource
+import androidx.compose.ui.draw.drawBehind
 import com.coinportracker.ui.theme.staggeredEntrance
 import com.coinportracker.ui.theme.parallax
 import com.coinportracker.ui.theme.reveal
@@ -72,7 +75,7 @@ fun HomeScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
     var showGoal by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
     Refreshable(refreshing, { vm.fullSync(true) }) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 28.dp + com.coinportracker.ui.theme.LocalDockInset.current)) {
             item(key = "hero", contentType = "hero") {
                 Box {
                     Hero(h, media, sync, vm, nav) { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f }
@@ -164,13 +167,18 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
     Box(Modifier.fillMaxWidth().then(if (minH > 0.dp) Modifier.heightIn(min = minH) else Modifier)
         .then(if (canPick) Modifier.trackPickerAnchor(anchor) else Modifier)
         .pointerInput(canPick) { if (canPick) detectTapGestures(onTap = { openPicker() }) }) {
-        AmbientAura(heroTint, Modifier.matchParentSize(), intensity = 0.22f)
-        if (roll.active) {
-            com.coinportracker.ui.components.RollBanner(roll.current, style, bg, Modifier.matchParentSize().parallax(scrollPx), upscale = h.settings.upscaleMedia)
-        } else BannerBackdrop(media, style, bg, Modifier.matchParentSize().parallax(scrollPx))
+        // 14.0: banner + aura são a fonte do vidro dos controles do topo (desfoque real da mídia por trás dos chips)
+        val heroHaze = remember { dev.chrisbanes.haze.HazeState() }
+        Box(Modifier.matchParentSize().hazeSourceHero(heroHaze)) {
+            AmbientAura(heroTint, Modifier.matchParentSize(), intensity = 0.22f)
+            if (roll.active) {
+                com.coinportracker.ui.components.RollBanner(roll.current, style, bg, Modifier.matchParentSize().parallax(scrollPx), upscale = h.settings.upscaleMedia)
+            } else BannerBackdrop(media, style, bg, Modifier.matchParentSize().parallax(scrollPx))
+        }
         if (picker) com.coinportracker.ui.components.BannerPicker(roll, anchor,
             onPick = { item -> vm.updateSettings { it.copy(roll = it.roll.copy(selected = item.id)) } },
             onDismiss = { picker = false })
+        CompositionLocalProvider(com.coinportracker.ui.theme.LocalHaze provides heroHaze) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -224,10 +232,12 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
                     else -> null
                 }
                 val pillDot = changeColor(pillDir)
+                val pillSrc = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Row(
                     Modifier
-                        .liquidGlass(CircleShape, GlassTier.PILL, if (pillDir != null) pillDot else Color.Unspecified)
-                        .clickable { nav.navigate("pnl") }
+                        .pressScale(pillSrc, 0.96f)
+                        .glassBackdrop(CircleShape, clear = style.enabled && x.isDark)
+                        .clickable(pillSrc, androidx.compose.material3.ripple()) { nav.navigate("pnl") }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -248,8 +258,11 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
                 }
             }
         }
+        }
     }
 }
+
+private fun Modifier.hazeSourceHero(state: dev.chrisbanes.haze.HazeState): Modifier = this.then(Modifier.hazeSource(state))
 
 /**
  * Saldo do topo. Isolado num escopo próprio: o tique de 1 s do saldo ao vivo recompõe só este número
@@ -307,13 +320,22 @@ internal fun statusLine(h: HubState, sync: com.coinportracker.data.SyncStatus, n
 
 @Composable
 private fun CurrencyToggle(c: Currency, onChange: (Currency) -> Unit) {
-    Row(Modifier.liquidGlass(RoundedCornerShape(12.dp), GlassTier.PILL).padding(2.dp)) {
+    // 14.0: cápsula de vidro (desfoque real do banner) com seleção branca que desliza por mola
+    val idx = Currency.entries.indexOf(c).coerceAtLeast(0)
+    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), com.coinportracker.ui.theme.Motion.spatialFast(), label = "cur")
+    val ind = MaterialTheme.colorScheme.primary
+    Row(Modifier.glassBackdrop(CircleShape, clear = true).padding(3.dp).drawBehind {
+        val w = size.width / Currency.entries.size
+        drawRoundRect(ind, topLeft = androidx.compose.ui.geometry.Offset(pos * w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+    }) {
         Currency.entries.forEach { o ->
             val sel = o == c
+            val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                com.coinportracker.ui.theme.Motion.effects(), label = "cf")
             Text(if (o == Currency.BRL) "R$" else "US$", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { if (!sel) onChange(o) }.padding(horizontal = 10.dp, vertical = 5.dp))
+                color = fg, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.width(40.dp).clip(CircleShape).clickable { if (!sel) onChange(o) }.padding(vertical = 6.dp))
         }
     }
 }
@@ -389,7 +411,7 @@ fun ChartCard(h: HubState, chart: ChartData?, range: ChartRange, onRange: (Chart
                 if (headPct != null) ChangePill(pctOf(headPct), upOf(headPct))
             }
         }
-        val color = changeColor(headUp ?: true)
+        val color = MaterialTheme.colorScheme.onSurface
         Box(Modifier.fillMaxWidth().height(180.dp).padding(top = 6.dp)) {
             if (pts == null) ShimmerBlock(Modifier.fillMaxSize().padding(16.dp), 12.dp)
             else if (pts.size < 2) Text("Histórico em construção.", style = MaterialTheme.typography.bodySmall,

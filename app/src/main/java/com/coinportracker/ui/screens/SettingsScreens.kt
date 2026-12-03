@@ -41,6 +41,7 @@ import com.coinportracker.ui.MainViewModel
 import com.coinportracker.ui.components.*
 import com.coinportracker.ui.theme.LocalExtra
 import com.coinportracker.ui.theme.reveal
+import com.coinportracker.ui.theme.liquidGlass
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -61,18 +62,17 @@ internal fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: 
 }
 
 /**
- * Interruptor do app. Desligado = trilho escuro com contorno claro e polegar claro (claramente tocável no tema preto);
- * o visual esmaecido fica só para o que está de fato desabilitado.
+ * Interruptor do app (14.0, preto e branco). Ligado = trilho branco cheio + polegar preto. Desligado = trilho vazado com
+ * contorno forte e polegar claro (continua com cara de ativo e tocável). Cinza esmaecido só quando desabilitado.
  */
 @Composable
 internal fun CpSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)? = null, enabled: Boolean = true) {
-    val on = MaterialTheme.colorScheme.onSurface
-    val accent = com.coinportracker.ui.theme.Palette.Indigo
+    val t = com.coinportracker.ui.theme.switchTone(MaterialTheme.colorScheme, LocalExtra.current)
     Switch(checked, onChange, enabled = enabled, colors = SwitchDefaults.colors(
-        checkedTrackColor = accent, checkedThumbColor = androidx.compose.ui.graphics.Color.White, checkedBorderColor = accent.copy(alpha = 0.7f),
-        uncheckedTrackColor = LocalExtra.current.cardHigh, uncheckedThumbColor = on.copy(alpha = 0.85f), uncheckedBorderColor = on.copy(alpha = 0.32f),
-        disabledCheckedTrackColor = accent.copy(alpha = 0.25f), disabledCheckedThumbColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f),
-        disabledUncheckedTrackColor = androidx.compose.ui.graphics.Color.Transparent, disabledUncheckedThumbColor = on.copy(alpha = 0.2f), disabledUncheckedBorderColor = on.copy(alpha = 0.15f)))
+        checkedTrackColor = t.checkedTrack, checkedThumbColor = t.checkedThumb, checkedBorderColor = t.checkedBorder,
+        uncheckedTrackColor = t.uncheckedTrack, uncheckedThumbColor = t.uncheckedThumb, uncheckedBorderColor = t.uncheckedBorder,
+        disabledCheckedTrackColor = t.disabledTrack, disabledCheckedThumbColor = t.disabledThumb, disabledCheckedBorderColor = t.disabledBorder,
+        disabledUncheckedTrackColor = androidx.compose.ui.graphics.Color.Transparent, disabledUncheckedThumbColor = t.disabledThumb, disabledUncheckedBorderColor = t.disabledBorder))
 }
 
 /** Botão principal: habilitado = branco cheio; só o desabilitado fica apagado. */
@@ -156,15 +156,8 @@ private fun SettingsGroupCard(
     val extra = LocalExtra.current
     CpCard(padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
         cats.forEachIndexed { idx, c ->
-            val badgeTint = when (c) {
-                SettingsCat.WALLETS, SettingsCat.COST, SettingsCat.CURRENCY -> MaterialTheme.colorScheme.primary
-                SettingsCat.GOALS, SettingsCat.ALERTS -> extra.warn
-                SettingsCat.APPEARANCE, SettingsCat.BANNER, SettingsCat.ROLL -> MaterialTheme.colorScheme.tertiary
-                SettingsCat.WEBHOST -> if (hostRunning) extra.gain else MaterialTheme.colorScheme.secondary
-                SettingsCat.NETWORK -> MaterialTheme.colorScheme.secondary
-                SettingsCat.SECURITY, SettingsCat.SHARE, SettingsCat.ABOUT -> MaterialTheme.colorScheme.onSurfaceVariant
-                else -> MaterialTheme.colorScheme.primary
-            }
+            // 14.0: selos monocromáticos (vidro claro sobre o cartão); cor só para estado (Web Host ligado = ponto verde)
+            val badgeTint = MaterialTheme.colorScheme.onSurface
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -176,8 +169,7 @@ private fun SettingsGroupCard(
                 Box(
                     Modifier
                         .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(badgeTint.copy(alpha = 0.14f)),
+                        .liquidGlass(RoundedCornerShape(11.dp), com.coinportracker.ui.theme.GlassTier.PILL),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(c.icon, null, Modifier.size(19.dp), tint = badgeTint)
@@ -250,7 +242,7 @@ fun SettingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
         androidx.compose.foundation.lazy.LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + com.coinportracker.ui.theme.LocalDockInset.current),
         ) {
             sections.forEach { (title, cats) ->
                 item(key = "t:$title") { TileSection(title) }
@@ -504,7 +496,7 @@ private fun SliderRow(title: String, value: String, v: Float, range: ClosedFloat
     Column(Modifier.padding(top = 8.dp)) {
         Row { Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f)); Text(value, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Slider(v.coerceIn(range.start, range.endInclusive), onChange, valueRange = range,
-            colors = SliderDefaults.colors(thumbColor = androidx.compose.ui.graphics.Color.White, activeTrackColor = com.coinportracker.ui.theme.Palette.Indigo, inactiveTrackColor = LocalExtra.current.cardHigh))
+            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)))
     }
 }
 

@@ -101,7 +101,7 @@ fun ActivityScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, in
             Refreshable(refreshing || (histSt.running && chain.isEmpty()), { vm.fullSync(true) }) {
                 val listState = androidx.compose.foundation.lazy.rememberLazyListState()
                 com.coinportracker.ui.ScrollToTopOnReselect("activity", listState)
-                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp + com.coinportracker.ui.theme.LocalDockInset.current)) {
                     if (view == ActView.CHAIN) {
                         item(key = "filters") {
                             Column {
@@ -255,9 +255,9 @@ private fun ClassifiedRow(c: ClassifiedActivity, h: com.coinportracker.data.HubS
     val x = LocalExtra.current
     val dirTint = when (c.kind) {
         ActivityKind.IN -> x.gain
-        ActivityKind.REWARD -> com.coinportracker.ui.theme.Palette.Cyan
+        ActivityKind.REWARD -> MaterialTheme.colorScheme.onSurface
         ActivityKind.OUT -> x.loss
-        ActivityKind.SWAP -> com.coinportracker.ui.theme.Palette.Violet
+        ActivityKind.SWAP -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val amt = a.amount?.toBigDecimalOrNull()

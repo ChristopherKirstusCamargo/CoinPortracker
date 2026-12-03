@@ -165,7 +165,7 @@ fun MarketCoinScreen(vm: MainViewModel, nav: NavHostController, id: String) {
                     p.size < 2 -> EmptyLine("Sem histórico de preço.")
                     else -> {
                         val xs = remember(p) { LongArray(p.size) { p[it].t } }; val ys = remember(p) { FloatArray(p.size) { p[it].usd.toFloat() } }
-                        LineChart(xs, ys, changeColor(up), Modifier.fillMaxSize()) { scrub = it }
+                        LineChart(xs, ys, MaterialTheme.colorScheme.onSurface, Modifier.fillMaxSize()) { scrub = it }
                     }
                 }
             }

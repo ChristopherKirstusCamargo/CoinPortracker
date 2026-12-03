@@ -50,6 +50,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.coinportracker.ui.screens.*
 import com.coinportracker.ui.theme.Motion
+import com.coinportracker.ui.theme.glassBackdrop
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
@@ -71,79 +73,95 @@ fun AppRoot(vm: MainViewModel) {
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it, withDismissAction = true); vm.toast(null) } }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snack) },
-        bottomBar = { if (Tab.entries.any { it.route == route }) BottomBar(nav, route) },
-    ) { pad ->
-        Box(Modifier.padding(pad).consumeWindowInsets(pad)) { AppNav(nav, vm) }
+    DockHost(nav, if (Tab.entries.any { it.route == route }) route else null, snack) { AppNav(nav, vm) }
+}
+
+/**
+ * 14.0: o conteúdo é a fonte do vidro (hazeSource) e o dock flutua por cima dele, desfocando de verdade o que
+ * rola por baixo. As telas de aba somam [com.coinportracker.ui.theme.LocalDockInset] ao fim da rolagem.
+ */
+@Composable
+internal fun DockHost(nav: NavHostController, tabRoute: String?, snack: SnackbarHostState? = null, content: @Composable () -> Unit) {
+    val haze = remember { dev.chrisbanes.haze.HazeState() }
+    val bg = MaterialTheme.colorScheme.background
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val showDock = tabRoute != null
+    val inset = if (showDock) navBottom + 92.dp else 0.dp
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.coinportracker.ui.theme.LocalHaze provides haze,
+        com.coinportracker.ui.theme.LocalDockInset provides inset,
+        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+    ) {
+        Box(Modifier.fillMaxSize().background(bg)) {
+            Box(Modifier.fillMaxSize().hazeSource(haze).background(bg)) { content() }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showDock,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(0.8f, 520f)) { it } +
+                    fadeIn(androidx.compose.animation.core.spring(1f, 1600f)),
+                exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.spring(1f, 900f)) { it } +
+                    fadeOut(androidx.compose.animation.core.spring(1f, 3800f)),
+            ) { BottomBar(nav, tabRoute) }
+            if (snack != null) SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = inset)) { d ->
+                Snackbar(d, shape = RoundedCornerShape(18.dp), containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface, actionColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    dismissActionContentColor = MaterialTheme.colorScheme.inverseOnSurface)
+            }
+        }
     }
 }
 
 /**
- * Dock flutuante Liquid Glass (iOS × M3 Expressive): corpo translúcido em camadas, borda especular
- * direcional e lente líquida deslizante ao redor da aba ativa.
+ * Dock flutuante Noir Glass: desfoque real, borda especular e uma lente branca translúcida que se estica na direção
+ * do movimento (efeito líquido) e assenta com mola. Ativo = ícone preenchido branco; inativo = contorno cinza.
  */
 @Composable
 internal fun BottomBar(nav: NavHostController, route: String?) {
     val x = com.coinportracker.ui.theme.LocalExtra.current
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(34.dp)
+    val shape = RoundedCornerShape(36.dp)
     val dark = x.isDark
-    val activeTint = if (dark) com.coinportracker.ui.theme.Palette.Cyan else com.coinportracker.ui.theme.Palette.Indigo
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp)) {
-        Box(
-            Modifier.fillMaxWidth().height(66.dp)
-                .shadow(20.dp, shape, ambientColor = Color.Black.copy(alpha = if (dark) 0.62f else 0.14f), spotColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.08f))
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(
-                    if (dark) Color(0xEB151824) else Color(0xF5FFFFFF),
-                    if (dark) Color(0xE00C0E16) else Color(0xEDF4F7FC),
-                )))
-                .drawBehind {
-                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.12f else 0.65f), Color.Transparent), endY = size.height * 0.48f))
-                }
-                .border(1.dp, Brush.linearGradient(listOf(
-                    if (dark) Color.White.copy(alpha = 0.26f) else Color.White,
-                    if (dark) Color.White.copy(alpha = 0.07f) else Color(0x180F172A),
-                )), shape),
-        ) {
+    val on = MaterialTheme.colorScheme.onSurface
+    val off = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(68.dp).glassBackdrop(shape, elevation = 22.dp)) {
             val tabs = Tab.entries
             val selected = tabs.indexOfFirst { it.route == route }.let { if (it < 0) 0 else it }
-            BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
+            BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
                 val tabW = maxWidth / tabs.size
                 val tabWPx = with(androidx.compose.ui.platform.LocalDensity.current) { tabW.toPx() }
-                val pos by animateFloatAsState(
-                    selected.toFloat(),
-                    androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 460f),
-                    label = "pill",
-                )
-                val lensShape = RoundedCornerShape(28.dp)
+                val pos = remember { androidx.compose.animation.core.Animatable(selected.toFloat()) }
+                LaunchedEffect(selected) { pos.animateTo(selected.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 520f)) }
+                val lensShape = RoundedCornerShape(30.dp)
                 Box(
                     Modifier
-                        .graphicsLayer { translationX = pos * tabWPx }
+                        .graphicsLayer {
+                            translationX = pos.value * tabWPx
+                            // estica no sentido do movimento e afina na vertical (volume constante) → lente "líquida"
+                            val st = (kotlin.math.abs(pos.velocity) * 0.045f).coerceAtMost(0.32f)
+                            scaleX = 1f + st; scaleY = 1f - st * 0.35f
+                        }
                         .width(tabW)
                         .fillMaxHeight()
                         .clip(lensShape)
                         .background(Brush.verticalGradient(listOf(
-                            if (dark) activeTint.copy(alpha = 0.18f) else activeTint.copy(alpha = 0.11f),
-                            if (dark) Color.White.copy(alpha = 0.06f) else activeTint.copy(alpha = 0.04f),
+                            if (dark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.07f),
+                            if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.035f),
                         )))
-                        .border(0.85.dp, Brush.linearGradient(listOf(
-                            if (dark) activeTint.copy(alpha = 0.36f) else activeTint.copy(alpha = 0.28f),
-                            Color.Transparent,
+                        .border(0.8.dp, Brush.linearGradient(listOf(
+                            if (dark) Color.White.copy(alpha = 0.38f) else Color.White,
+                            if (dark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.08f),
                         )), lensShape),
                 )
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     tabs.forEach { t ->
                         val sel = route == t.route
-                        val color = if (sel) activeTint else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.74f)
+                        val color by androidx.compose.animation.animateColorAsState(if (sel) on else off.copy(alpha = 0.85f), Motion.effectsFast(), label = "tc")
                         Column(
                             Modifier.weight(1f).fillMaxHeight().selectable(
                                 selected = sel,
                                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                indication = ripple(bounded = false, radius = 28.dp),
+                                indication = null,
                                 role = androidx.compose.ui.semantics.Role.Tab,
                             ) {
                                 if (Motion.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -152,10 +170,12 @@ internal fun BottomBar(nav: NavHostController, route: String?) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            val sc by animateFloatAsState(if (sel) 1.09f else 1f, Motion.press(), label = "tab")
-                            Icon(if (sel) t.iconSel else t.icon, t.label, Modifier.size(22.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = color)
-                            Spacer(Modifier.height(2.dp))
-                            com.coinportracker.ui.components.FitText(t.label, style = MaterialTheme.typography.labelSmall, color = color, minScale = 0.8f)
+                            val sc = remember { androidx.compose.animation.core.Animatable(1f) }
+                            LaunchedEffect(sel) { if (sel) { sc.snapTo(0.82f); sc.animateTo(1f, Motion.spatialFast()) } }
+                            Icon(if (sel) t.iconSel else t.icon, t.label, Modifier.size(23.dp).graphicsLayer { scaleX = sc.value; scaleY = sc.value }, tint = color)
+                            Spacer(Modifier.height(3.dp))
+                            com.coinportracker.ui.components.FitText(t.label, style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium), color = color, minScale = 0.8f)
                         }
                     }
                 }
@@ -163,6 +183,7 @@ internal fun BottomBar(nav: NavHostController, route: String?) {
         }
     }
 }
+
 
 @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable

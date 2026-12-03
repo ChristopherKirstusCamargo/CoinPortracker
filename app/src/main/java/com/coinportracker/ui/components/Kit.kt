@@ -99,24 +99,14 @@ fun Modifier.pressScale(source: MutableInteractionSource, pressed: Float = 0.96f
     return this.graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
+/** 14.0: fallback monocromático (grafite → preto) quando o logo do token não carrega. */
 private val tokenGradients = listOf(
-    Color(0xFF4DF2D8) to Color(0xFF6366F1),
-    Color(0xFF38BDF8) to Color(0xFF818CF8),
-    Color(0xFFA78BFA) to Color(0xFFEC4899),
-    Color(0xFF34D399) to Color(0xFF0EA5E9),
-    Color(0xFFFBBF24) to Color(0xFFF97316),
+    Color(0xFF3A3A3E) to Color(0xFF111113),
+    Color(0xFF4A4A4F) to Color(0xFF18181A),
+    Color(0xFF2E2E31) to Color(0xFF0A0A0B),
 )
 
-private fun tokenGradient(symbol: String): Pair<Color, Color> = when (symbol.uppercase()) {
-    "BTC", "WBTC", "TBTC" -> Color(0xFFF7931A) to Color(0xFFF59E0B)
-    "ETH", "WETH", "STETH", "WSTETH", "CBETH" -> Color(0xFF627EEA) to Color(0xFF4338CA)
-    "SOL", "MSOL", "JITOSOL" -> Color(0xFF00FFA3) to Color(0xFF9945FF)
-    "USDC" -> Color(0xFF2775CA) to Color(0xFF0EA5E9)
-    "USDT" -> Color(0xFF26A17B) to Color(0xFF10B981)
-    "JUP" -> Color(0xFF2DD4BF) to Color(0xFF84CC16)
-    "ARB" -> Color(0xFF28A0F0) to Color(0xFF1D4ED8)
-    else -> tokenGradients[(symbol.hashCode() and 0x7fffffff) % tokenGradients.size]
-}
+private fun tokenGradient(symbol: String): Pair<Color, Color> = tokenGradients[(symbol.uppercase().hashCode() and 0x7fffffff) % tokenGradients.size]
 
 /** Ícone do token (cache em disco do Coil) com fallback em degradê moderno e selo da rede no canto. */
 @Composable
@@ -130,7 +120,7 @@ fun TokenIcon(url: String?, symbol: String, size: Dp = 40.dp, network: Network? 
                     .fillMaxSize()
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(c0, c1)))
-                    .border(0.8.dp, Color.White.copy(alpha = 0.24f), CircleShape),
+                    .border(0.8.dp, Color.White.copy(alpha = 0.30f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(symbol.take(if (symbol.length <= 3) symbol.length else 2).uppercase(), color = Color.White, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -224,8 +214,8 @@ fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(
         modifier
-            .pressScale(src, 0.94f)
-            .clip(RoundedCornerShape(18.dp))
+            .pressScale(src, 0.9f)
+            .clip(RoundedCornerShape(22.dp))
             .clickable(src, null, role = androidx.compose.ui.semantics.Role.Button) {
                 if (com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -233,14 +223,13 @@ fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val accent = if (LocalExtra.current.isDark) com.coinportracker.ui.theme.Palette.Cyan else com.coinportracker.ui.theme.Palette.Indigo
         Box(
             Modifier
-                .size(if (compact) 50.dp else 54.dp)
-                .liquidGlass(RoundedCornerShape(18.dp), com.coinportracker.ui.theme.GlassTier.PILL, accent),
+                .size(if (compact) 54.dp else 58.dp)
+                .liquidGlass(CircleShape, com.coinportracker.ui.theme.GlassTier.PILL),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (compact) 21.dp else 23.dp))
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (compact) 22.dp else 24.dp))
         }
         Spacer(Modifier.height(7.dp))
         Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp), contentAlignment = Alignment.Center) {
@@ -257,7 +246,7 @@ fun <T> RangeChips(options: List<T>, selected: T, label: (T) -> String, onSelect
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val n = options.size.coerceAtLeast(1)
     val idx = options.indexOf(selected).coerceAtLeast(0)
-    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 500f), label = "rc_pos")
+    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.74f, stiffness = 560f), label = "rc_pos")
     val ind = MaterialTheme.colorScheme.primary
     val onInd = MaterialTheme.colorScheme.onPrimary
     Row(
@@ -271,7 +260,7 @@ fun <T> RangeChips(options: List<T>, selected: T, label: (T) -> String, onSelect
                 val sz = androidx.compose.ui.geometry.Size(w, size.height)
                 drawRoundRect(ind, topLeft = tl, size = sz, cornerRadius = r)
                 drawRoundRect(
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = if (x.isDark) 0.16f else 0.24f), Color.Transparent), startY = 0f, endY = size.height * 0.55f),
+                    Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0f), Color.Black.copy(alpha = if (x.isDark) 0.10f else 0f)), startY = 0f, endY = size.height),
                     topLeft = tl, size = sz, cornerRadius = r,
                 )
             },
@@ -305,10 +294,10 @@ fun <T> Segments(options: List<T>, selected: T, label: (T) -> String, onSelect: 
     val x = LocalExtra.current
     val n = options.size.coerceAtLeast(1)
     val idx = options.indexOf(selected).coerceAtLeast(0)
-    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), spring(dampingRatio = 0.80f, stiffness = 480f), label = "seg")
-    val ind = if (x.isDark) x.cardHigh else Color.White
-    val borderTop = x.glassBorderTop
-    val borderBottom = x.glassBorderBottom
+    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), spring(dampingRatio = 0.74f, stiffness = 560f), label = "seg")
+    val ind = MaterialTheme.colorScheme.primary
+    val borderTop = Color.Transparent
+    val borderBottom = Color.Transparent
     Row(
         modifier.fillMaxWidth()
             .liquidGlass(RoundedCornerShape(18.dp), com.coinportracker.ui.theme.GlassTier.INNER)
@@ -327,8 +316,9 @@ fun <T> Segments(options: List<T>, selected: T, label: (T) -> String, onSelect: 
     ) {
         options.forEach { o ->
             val sel = o == selected
-            val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.fade(), label = "sf")
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { onSelect(o) }.padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+            val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.effects(), label = "sf")
+            val src = remember { MutableInteractionSource() }
+            Box(Modifier.weight(1f).pressScale(src, 0.95f).clip(RoundedCornerShape(14.dp)).semantics { this.selected = sel; this.role = androidx.compose.ui.semantics.Role.Tab }.clickable(src, androidx.compose.material3.ripple()) { onSelect(o) }.padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
                 FitText(label(o), style = MaterialTheme.typography.labelLarge, color = fg, minScale = 0.72f, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }

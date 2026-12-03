@@ -43,7 +43,7 @@ fun AnalysisScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     com.coinportracker.ui.ScrollToTopOnReselect("analysis", listState)
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp + com.coinportracker.ui.theme.LocalDockInset.current)) {
         item(key = "top") { V2TopBar("Análise", if (nav.previousBackStackEntry != null && nav.currentDestination?.route != "analysis") ({ nav.popBackStack() }) else null) }
         item(key = "pnl") { PnlHero(h) { nav.navigate("pnl") } }
         item(key = "allocTitle") {

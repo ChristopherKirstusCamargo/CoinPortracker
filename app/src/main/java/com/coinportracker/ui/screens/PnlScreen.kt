@@ -165,7 +165,7 @@ fun PnlScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                         val xs = remember(pList) { LongArray(pList.size) { pList[it].t } }
                         val ys = remember(pList) { FloatArray(pList.size) { pList[it].usd.toFloat() } }
                         val bs = remember(invUsd, pList) { invUsd?.let { v -> FloatArray(pList.size) { v.toFloat() } } }
-                        PnlChart(xs, ys, bs, changeColor(realDir ?: true), x.gain, x.loss, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.fillMaxWidth().height(160.dp)) { scrub = it }
+                        PnlChart(xs, ys, bs, MaterialTheme.colorScheme.onSurface, x.gain, x.loss, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.fillMaxWidth().height(160.dp)) { scrub = it }
                         Spacer(Modifier.height(12.dp))
                     }
                     val topLabel = when (realDir) { true -> "Lucro"; false -> "Perda"; null -> "Resultado" }
