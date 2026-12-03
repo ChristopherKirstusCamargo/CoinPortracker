@@ -443,7 +443,7 @@ fun BannerSettingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostControll
             .then(Modifier.background(LocalExtra.current.card.copy(alpha = 0f)))) {
             BannerBackdrop(media, b, bg, Modifier.matchParentSize())
             com.coinportracker.ui.components.HdBadge(com.coinportracker.ui.components.rememberHdStatus(src, st.upscaleMedia), Modifier.align(Alignment.TopEnd).padding(10.dp))
-            Column(Modifier.align(Alignment.CenterStart).padding(20.dp)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Text("Patrimônio total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FitText(h.money(h.agg.totalUsd), style = MaterialTheme.typography.displaySmall)
                 ChangePill(pctOf(h.agg.change24hPct), upOf(h.agg.change24hPct))

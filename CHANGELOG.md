@@ -1,5 +1,18 @@
 # Changelog
 
+## 13.0.0 — 03/12/2026
+
+**Assinatura de uso único**
+- APK oficial assinado com chave RSA 4096 gerada só para esta build (`CN=CoinPortracker 13.0.0, O=CoinPortracker, C=BR`), destruída em seguida.
+- SHA-256 do APK: `240886940e78ed1a269a98a6b9ec42236b8cb4c88147fc98c98f7753b6a26932`.
+- Certificado: SHA-256 `9caa7d8b6853e7bbe77a7c0509c9d39cd294df95e7c29c8184dc9635dcbb6e11` · SHA-1 `e42a40e19ddd3bf23eb08942fb437bdac81a0339`.
+- Quem já usa a 12.0.0 ou anterior precisa exportar o backup completo criptografado, desinstalar, instalar a 13.0.0 e restaurar.
+
+**Banner (GIF/foto) com saldo ancorado na base**
+- Em [HomeScreen.kt](app/src/main/java/com/coinportracker/ui/screens/HomeScreen.kt), o bloco do saldo (`Patrimônio total`, variação 24h e `Resultado real`) agora fica ancorado na parte inferior do banner (`Arrangement.SpaceBetween` com `heightIn(min = heightDp)`), permitindo aumentar a altura do GIF ou foto sem deslocar o saldo para o meio da imagem.
+- Ajustado o degradê de leitura em `BannerFade` ([Banner.kt](app/src/main/java/com/coinportracker/ui/components/Banner.kt)) para manter o topo da mídia limpo e dar contraste ao saldo na base.
+- Alinhada a prévia ao vivo em [SettingsScreens.kt](app/src/main/java/com/coinportracker/ui/screens/SettingsScreens.kt) para refletir a posição inferior do saldo ao ajustar a altura.
+
 ## 12.0.0 — 03/12/2026
 
 **Assinatura de uso único**

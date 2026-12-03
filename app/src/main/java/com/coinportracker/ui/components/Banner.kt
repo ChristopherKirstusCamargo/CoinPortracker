@@ -210,7 +210,7 @@ fun BannerBackdrop(media: BannerMedia?, style: BannerStyle, background: Color, m
 @Composable
 fun BannerFade(background: Color, modifier: Modifier) {
     Box(modifier.drawWithCache {
-        val b = Brush.verticalGradient(0f to background.copy(alpha = 0.15f), 0.55f to background.copy(alpha = 0.35f), 1f to background)
+        val b = Brush.verticalGradient(0f to background.copy(alpha = 0.08f), 0.45f to Color.Transparent, 0.72f to background.copy(alpha = 0.55f), 1f to background)
         val side = Brush.horizontalGradient(0f to background.copy(alpha = 0.45f), 0.25f to Color.Transparent, 0.75f to Color.Transparent, 1f to background.copy(alpha = 0.45f))
         onDrawBehind { drawRect(b); drawRect(side) }
     })

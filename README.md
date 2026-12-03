@@ -6,7 +6,7 @@
 
 **Portfólio cripto privado, somente leitura (watch-only) e open source para Android.**
 
-![Version](https://img.shields.io/badge/vers%C3%A3o-12.0.0-4DF2D8?style=flat-square&labelColor=0B0E1A)
+![Version](https://img.shields.io/badge/vers%C3%A3o-13.0.0-4DF2D8?style=flat-square&labelColor=0B0E1A)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-60A5FA?style=flat-square&labelColor=0B0E1A)
 ![Stack](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-8B5CF6?style=flat-square&labelColor=0B0E1A)
 ![License](https://img.shields.io/badge/Licen%C3%A7a-Apache--2.0-34D399?style=flat-square&labelColor=0B0E1A)
@@ -28,6 +28,10 @@ O **CoinPortracker** acompanha todas as suas carteiras, redes e posições de st
 - **Visual Liquid Glass (v10):** superfícies translúcidas em camadas com bordas especulares direcionais, dock flutuante com lente líquida, grade bento e gráficos cúbicos suaves — inspirado em **iOS Liquid Glass**, **One UI 8**, **Android Material 3 Expressive**, **Phantom**, **Trust Wallet**, **Uniswap** e **Trezor**.
 
 ---
+
+## Novidades da versão 13.0.0
+
+- **Banner (GIF/foto) corrigido:** ao aumentar a altura do banner no Início, a arte expande livremente acima e o saldo permanece ancorado na parte inferior sobre um degradê de leitura suave (tanto no Início quanto na prévia ao vivo em Ajustes).
 
 ## Novidades da versão 12.0.0
 
@@ -77,20 +81,20 @@ O **CoinPortracker** acompanha todas as suas carteiras, redes e posições de st
 
 ---
 
-## Instalar pelo APK (v12.0.0)
+## Instalar pelo APK (v13.0.0)
 
 > [!IMPORTANT]
-> O APK oficial da **12.0.0** foi assinado com uma chave RSA 4096 de uso único, destruída após a assinatura. Se você já usa a **11.0.0** ou anterior, exporte o backup completo criptografado, desinstale a versão antiga, instale a **12.0.0** e restaure o backup.
+> O APK oficial da **13.0.0** foi assinado com uma chave RSA 4096 de uso único, destruída após a assinatura. Se você já usa a **12.0.0** ou anterior, exporte o backup completo criptografado, desinstale a versão antiga, instale a **13.0.0** e restaure o backup.
 
-1. Baixe [`release/CoinPortracker.apk`](release/CoinPortracker.apk) (ou da release `v12.0.0`).
+1. Baixe [`release/CoinPortracker.apk`](release/CoinPortracker.apk) (ou da release `v13.0.0`).
 2. **Confira o SHA-256 do arquivo** contra [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
    ```text
-   82f8d9fd633094ce376a01fc9723b43265ffd1b2799f93dd99f94d0596c8ee70  CoinPortracker.apk
+   240886940e78ed1a269a98a6b9ec42236b8cb4c88147fc98c98f7753b6a26932  CoinPortracker.apk
    ```
 3. **Confira o certificado de assinatura** (`apksigner verify --print-certs CoinPortracker.apk`):
-   - **DN:** `CN=CoinPortracker 12.0.0, O=CoinPortracker, C=BR`
-   - **SHA-256:** `df19972b9817017d76303057d814cc37cf0d5a678a6a96243eedaebf678fc615`
-   - **SHA-1:** `9f09a887af94c93e07a4a38b41086aa390216216`
+   - **DN:** `CN=CoinPortracker 13.0.0, O=CoinPortracker, C=BR`
+   - **SHA-256:** `9caa7d8b6853e7bbe77a7c0509c9d39cd294df95e7c29c8184dc9635dcbb6e11`
+   - **SHA-1:** `e42a40e19ddd3bf23eb08942fb437bdac81a0339`
 4. No Android **8.0+**, permita instalar apps desconhecidos se solicitado e conclua a instalação.
 
 ---
@@ -131,19 +135,19 @@ Testes opcionais: `-Plive=true` (consultas reais às redes) e `-Pshots=true` (re
 
 ## English
 
-**CoinPortracker** is a private, **watch-only**, open-source crypto portfolio tracker for Android built with Kotlin and Jetpack Compose (**v12.0.0**).
+**CoinPortracker** is a private, **watch-only**, open-source crypto portfolio tracker for Android built with Kotlin and Jetpack Compose (**v13.0.0**).
 
 - **Watch-only & Local-first:** paste public addresses only; private keys and seed phrases are rejected. All data stays encrypted locally using SQLCipher (AES-256) and Android Keystore. No account, no ads, no telemetry.
+- **v13.0.0 Banner Layout Fix:** anchored the Hero balance block (`Patrimônio total`, 24h change, `Resultado real`) to the bottom of the banner (`Arrangement.SpaceBetween`) with a refined bottom-focused `BannerFade`, so increasing GIF/photo height expands the artwork cleanly above without shifting the balance into the middle.
 - **v12.0.0 120Hz Fluidity, Always-On Animations & Visual Audit:** removed low-power toggle and animation-disable options; recalibrated `Motion.kt` with spring physics, `Glass.kt` with `drawWithCache` zero-allocation rendering, `BottomBar` with `graphicsLayer` sliding lens, fixed `GoalCard` placement, gradient `PnlChart`, rounded `Donut`, `FlowRow` network pills in `AddWalletScreen`, vibrant `TokenIcon` gradients, and day-grouped `InsetGlassGroup` activity.
-- **v11.0.0 Settings, Web Terminal & Brand Refresh:** reorganized 4-group Settings, instant automatic balance sync via WebSocket + quick ticks, a complete 7-view Liquid Glass PC Web Dashboard (Overview, Assets + detail drawer, Real P&L, Wallets, Allocation SVG Donut, Staking, Activity, CSV export, 3 themes, `WakeLock` + `WifiLock`), and a smooth geometric brand mark.
 
-### Install & Verify (v12.0.0)
+### Install & Verify (v13.0.0)
 - **APK:** [`release/CoinPortracker.apk`](release/CoinPortracker.apk)
-- **APK SHA-256:** `82f8d9fd633094ce376a01fc9723b43265ffd1b2799f93dd99f94d0596c8ee70`
-- **Signing Cert SHA-256:** `df19972b9817017d76303057d814cc37cf0d5a678a6a96243eedaebf678fc615`
-- **Signing Cert SHA-1:** `9f09a887af94c93e07a4a38b41086aa390216216`
+- **APK SHA-256:** `240886940e78ed1a269a98a6b9ec42236b8cb4c88147fc98c98f7753b6a26932`
+- **Signing Cert SHA-256:** `9caa7d8b6853e7bbe77a7c0509c9d39cd294df95e7c29c8184dc9635dcbb6e11`
+- **Signing Cert SHA-1:** `e42a40e19ddd3bf23eb08942fb437bdac81a0339`
 
-If upgrading from **11.0.0** or earlier, export an encrypted full backup first, uninstall the old app, install **12.0.0**, and restore.
+If upgrading from **12.0.0** or earlier, export an encrypted full backup first, uninstall the old app, install **13.0.0**, and restore.
 
 ### Build & Test
 ```bash

@@ -160,7 +160,8 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
         false -> x.loss
         null -> x.accent
     }
-    Box(Modifier.fillMaxWidth().heightIn(min = style.heightDp.dp)
+    val minH = if (style.enabled) style.heightDp.dp else 0.dp
+    Box(Modifier.fillMaxWidth().then(if (minH > 0.dp) Modifier.heightIn(min = minH) else Modifier)
         .then(if (canPick) Modifier.trackPickerAnchor(anchor) else Modifier)
         .pointerInput(canPick) { if (canPick) detectTapGestures(onTap = { openPicker() }) }) {
         AmbientAura(heroTint, Modifier.matchParentSize(), intensity = 0.22f)
@@ -170,10 +171,17 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
         if (picker) com.coinportracker.ui.components.BannerPicker(roll, anchor,
             onPick = { item -> vm.updateSettings { it.copy(roll = it.roll.copy(selected = item.id)) } },
             onDismiss = { picker = false })
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .then(if (minH > 0.dp) Modifier.heightIn(min = minH) else Modifier)
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
             // barra superior
-            Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!clean) {
+            if (!clean) {
+                Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                     com.coinportracker.ui.components.BrandMark(Modifier.size(34.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -181,62 +189,64 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
                         Text(statusLine(h, sync), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     CurrencyToggle(h.currency) { c -> vm.updateSettings { it.copy(baseCurrency = c) } }
-                } else Spacer(Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(if (clean) 34.dp else 22.dp))
-            val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-            val toggleHide = { if (com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); vm.updateSettings { it.copy(hideValues = !it.hideValues) } }
-            Column(Modifier
-                .semantics { onClick(if (h.hide) "Mostrar saldo" else "Ocultar saldo") { toggleHide(); true } }
-                .pointerInput(canPick) { detectTapGestures(onDoubleTap = { toggleHide() }, onTap = if (canPick) { _ -> openPicker() } else null) }) {
-                if (!clean) {
-                    Text("Patrimônio total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(6.dp))
                 }
-                if (!h.ready) ShimmerBlock(Modifier.size(220.dp, 48.dp))
-                else LiveTotal(h)
+            } else {
+                Spacer(Modifier.height(1.dp))
             }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val chg = h.agg.change24hUsd
-                ChangePill(pctOf(h.agg.change24hPct), upOf(h.agg.change24hPct))
-                Spacer(Modifier.width(8.dp))
-                FitText("${if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(chg), h.currency)} em 24 h", style = MaterialTheme.typography.labelLarge, color = changeColor(upOf(chg)), modifier = Modifier.weight(1f, fill = false), minScale = 0.75f)
-                Spacer(Modifier.width(8.dp)); LiveDot(sync.lastPriceSync)
-            }
-            Spacer(Modifier.height(6.dp))
-            val pnl = h.pnl
-            val hasPnl = pnl.openCost.signum() != 0 || pnl.realized.signum() != 0 || pnl.income.signum() != 0
-            val real = realHero
-            val pillDir = when {
-                real != null -> upOf(real.result)
-                hasPnl -> upOf(pnl.total)
-                else -> null
-            }
-            val pillDot = changeColor(pillDir)
-            Row(
-                Modifier
-                    .liquidGlass(CircleShape, GlassTier.PILL, if (pillDir != null) pillDot else Color.Unspecified)
-                    .clickable { nav.navigate("pnl") }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (pillDir != null) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(pillDot))
-                    Spacer(Modifier.width(7.dp))
+            Column(Modifier.fillMaxWidth().padding(top = if (clean) 12.dp else 18.dp, bottom = 18.dp)) {
+                val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                val toggleHide = { if (com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); vm.updateSettings { it.copy(hideValues = !it.hideValues) } }
+                Column(Modifier
+                    .semantics { onClick(if (h.hide) "Mostrar saldo" else "Ocultar saldo") { toggleHide(); true } }
+                    .pointerInput(canPick) { detectTapGestures(onDoubleTap = { toggleHide() }, onTap = if (canPick) { _ -> openPicker() } else null) }) {
+                    if (!clean) {
+                        Text("Patrimônio total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    if (!h.ready) ShimmerBlock(Modifier.size(220.dp, 48.dp))
+                    else LiveTotal(h)
                 }
-                if (real != null) {
-                    Text("Resultado real  ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    FitText("${h.investedMoney(real.result, signed = true)} (${pctOf(real.resultPct)})", style = MaterialTheme.typography.labelMedium, color = changeColor(pillDir), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
-                } else if (hasPnl) {
-                    val totLabel = when (pillDir) { true -> "Lucro total  "; false -> "Prejuízo total  "; null -> "Resultado total  " }
-                    Text(totLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    FitText("${h.signed(pnl.total)}${pnl.totalPct?.let { " (" + Fmt.pct(it) + ")" } ?: ""}", style = MaterialTheme.typography.labelMedium, color = changeColor(pillDir), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
-                } else Text("Ver lucro e prejuízo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Outlined.ChevronRight, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val chg = h.agg.change24hUsd
+                    ChangePill(pctOf(h.agg.change24hPct), upOf(h.agg.change24hPct))
+                    Spacer(Modifier.width(8.dp))
+                    FitText("${if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(chg), h.currency)} em 24 h", style = MaterialTheme.typography.labelLarge, color = changeColor(upOf(chg)), modifier = Modifier.weight(1f, fill = false), minScale = 0.75f)
+                    Spacer(Modifier.width(8.dp)); LiveDot(sync.lastPriceSync)
+                }
+                Spacer(Modifier.height(6.dp))
+                val pnl = h.pnl
+                val hasPnl = pnl.openCost.signum() != 0 || pnl.realized.signum() != 0 || pnl.income.signum() != 0
+                val real = realHero
+                val pillDir = when {
+                    real != null -> upOf(real.result)
+                    hasPnl -> upOf(pnl.total)
+                    else -> null
+                }
+                val pillDot = changeColor(pillDir)
+                Row(
+                    Modifier
+                        .liquidGlass(CircleShape, GlassTier.PILL, if (pillDir != null) pillDot else Color.Unspecified)
+                        .clickable { nav.navigate("pnl") }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (pillDir != null) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(pillDot))
+                        Spacer(Modifier.width(7.dp))
+                    }
+                    if (real != null) {
+                        Text("Resultado real  ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        FitText("${h.investedMoney(real.result, signed = true)} (${pctOf(real.resultPct)})", style = MaterialTheme.typography.labelMedium, color = changeColor(pillDir), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
+                    } else if (hasPnl) {
+                        val totLabel = when (pillDir) { true -> "Lucro total  "; false -> "Prejuízo total  "; null -> "Resultado total  " }
+                        Text(totLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        FitText("${h.signed(pnl.total)}${pnl.totalPct?.let { " (" + Fmt.pct(it) + ")" } ?: ""}", style = MaterialTheme.typography.labelMedium, color = changeColor(pillDir), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
+                    } else Text("Ver lucro e prejuízo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Outlined.ChevronRight, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Spacer(Modifier.height(18.dp))
         }
     }
 }
