@@ -23,13 +23,13 @@ class WebServer(
 ) {
     private var server: ServerSocket? = null
     private var acceptThread: Thread? = null
-    private val pool = ThreadPoolExecutor(2, 4, 30, TimeUnit.SECONDS, ArrayBlockingQueue(12)) { r -> Thread(r, "cpt-web").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
+    private val pool = ThreadPoolExecutor(4, 10, 30, TimeUnit.SECONDS, ArrayBlockingQueue(32)) { r -> Thread(r, "cpt-web").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
     private val perIp = ConcurrentHashMap<String, AtomicInteger>()
     private val total = AtomicInteger()
     @Volatile private var localCache: Pair<Long, Set<String>> = 0L to emptySet()
     val boundPort: Int get() = server?.localPort ?: -1
 
-    companion object { const val MAX_CONN = 16; const val MAX_PER_IP = 4; const val TIMEOUT_MS = 10_000 }
+    companion object { const val MAX_CONN = 48; const val MAX_PER_IP = 16; const val TIMEOUT_MS = 20_000 }
 
     /** Liga o servidor (lança se a porta estiver ocupada). */
     fun start() {
@@ -65,8 +65,23 @@ class WebServer(
             val ip = sock.inetAddress?.hostAddress ?: ""
             if (!WebNet.remoteAllowed(ip, allowTailscale()) || !localOk(sock)) { runCatching { sock.close() }; continue }
             val n = perIp.computeIfAbsent(ip) { AtomicInteger() }
-            if (total.incrementAndGet() > MAX_CONN || n.incrementAndGet() > MAX_PER_IP) { release(ip); runCatching { sock.close() }; continue }
-            try { pool.execute { serve(sock, ip) } } catch (_: RejectedExecutionException) { release(ip); runCatching { sock.close() } }
+            if (total.incrementAndGet() > MAX_CONN || n.incrementAndGet() > MAX_PER_IP) {
+                release(ip)
+                runCatching {
+                    sock.soTimeout = 1_000
+                    HttpParser.write(sock.getOutputStream(), router.secure(HttpResponse.error(503, "Servidor ocupado. Tente novamente.")))
+                }
+                runCatching { sock.close() }
+                continue
+            }
+            try { pool.execute { serve(sock, ip) } } catch (_: RejectedExecutionException) {
+                release(ip)
+                runCatching {
+                    sock.soTimeout = 1_000
+                    HttpParser.write(sock.getOutputStream(), router.secure(HttpResponse.error(503, "Servidor ocupado. Tente novamente.")))
+                }
+                runCatching { sock.close() }
+            }
         }
     }
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -85,10 +86,10 @@ fun HomeScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
             }
             item(key = "actions", contentType = "actions") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    ActionButton(Icons.Outlined.South, "Receber", { nav.navigate("receive") }, Modifier.weight(1f), compact = true)
-                    ActionButton(Icons.Outlined.ReceiptLong, "Contábil", { nav.navigate("contabil") }, Modifier.weight(1f), compact = true)
-                    ActionButton(Icons.Outlined.ShowChart, "Mercado", { nav.navigate("market") }, Modifier.weight(1f), compact = true)
-                    ActionButton(Icons.Outlined.AccountBalanceWallet, "Carteiras", { nav.navigate("wallets2") }, Modifier.weight(1f), compact = true)
+                    ActionButton(Icons.Rounded.ArrowDownward, "Receber", { nav.navigate("receive") }, Modifier.weight(1f), compact = true)
+                    ActionButton(Icons.Rounded.ReceiptLong, "Contábil", { nav.navigate("contabil") }, Modifier.weight(1f), compact = true)
+                    ActionButton(Icons.Rounded.ShowChart, "Mercado", { nav.navigate("market") }, Modifier.weight(1f), compact = true)
+                    ActionButton(Icons.Rounded.AccountBalanceWallet, "Carteiras", { nav.navigate("wallets2") }, Modifier.weight(1f), compact = true)
                 }
             }
             if (!h.ready) {
@@ -173,9 +174,7 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
             // barra superior
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (!clean) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xFF0B0B0B)), contentAlignment = Alignment.Center) {
-                        androidx.compose.foundation.Image(painterResource(R.mipmap.ic_launcher_foreground), null, Modifier.requiredSize(52.dp))
-                    }
+                    com.coinportracker.ui.components.BrandMark(Modifier.size(34.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("CoinPortracker", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -203,7 +202,7 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
                 ChangePill(pctOf(h.agg.change24hPct), upOf(h.agg.change24hPct))
                 Spacer(Modifier.width(8.dp))
                 FitText("${if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(chg), h.currency)} em 24 h", style = MaterialTheme.typography.labelLarge, color = changeColor(upOf(chg)), modifier = Modifier.weight(1f, fill = false), minScale = 0.75f)
-                if (h.settings.liveBalance) { Spacer(Modifier.width(8.dp)); LiveDot(sync.lastPriceSync) }
+                if (!h.settings.lowPower) { Spacer(Modifier.width(8.dp)); LiveDot(sync.lastPriceSync) }
             }
             Spacer(Modifier.height(6.dp))
             val pnl = h.pnl
@@ -248,7 +247,7 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
  */
 @Composable
 private fun LiveTotal(h: HubState) {
-    val total = com.coinportracker.ui.rememberLiveTotal(h.agg.totalUsd, h.settings.liveBalance && h.ready && !h.hide)
+    val total = com.coinportracker.ui.rememberLiveTotal(h.agg.totalUsd, !h.settings.lowPower && h.ready && !h.hide)
     val text = h.money(total)
     androidx.compose.animation.Crossfade(h.hide, animationSpec = androidx.compose.animation.core.tween(220), label = "hide") { hidden ->
         if (hidden) Text(text, style = MaterialTheme.typography.displayLarge, maxLines = 1)

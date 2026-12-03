@@ -170,4 +170,44 @@ class WebHostTest {
         assertArrayEquals(byteArrayOf(192.toByte(), 168.toByte(), 0, 2), ans.copyOfRange(ans.size - 4, ans.size))
         assertNull(Mdns.parseQuestions(byteArrayOf(0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0xC0.toByte(), 12)))  // ponteiro em laço
     }
+
+    @Test fun v11_api_endpoints_and_meta() {
+        assertTrue(WebRouter.API.containsAll(listOf("summary", "assets", "allocation", "staking", "activity", "chart", "wallets", "pnl", "meta", "asset")))
+        val prefs = com.coinportracker.settings.WebHostPrefs(refreshSec = 2, webTheme = "aurora", keepAwake = false, showWallets = false, showActivity = true)
+        val meta = WebSnapshot.meta(prefs, WebHostState(port = 8787, mdns = true, startedAt = 1234L))
+        assertTrue(meta.contains("\"refreshSec\":2"))
+        assertTrue(meta.contains("\"theme\":\"aurora\""))
+        assertTrue(meta.contains("\"keepAwake\":false"))
+        assertTrue(meta.contains("\"showWallets\":false"))
+        assertTrue(meta.contains("\"mdns\":true"))
+    }
+
+    @Test fun v11_settings_defaults_and_webhost_prefs_roundtrip() {
+        val def = com.coinportracker.settings.AppSettings()
+        assertTrue(def.liveBalance)
+        assertFalse(def.lowPower)
+        val custom = def.copy(
+            web = com.coinportracker.settings.WebHostPrefs(
+                port = 9090,
+                refreshSec = 2,
+                keepAwake = false,
+                webHideValues = true,
+                showActivity = false,
+                showWallets = false,
+                webTheme = "midnight",
+            )
+        )
+        val map = com.coinportracker.settings.SettingsRepository.toMap(custom)
+        val back = com.coinportracker.settings.SettingsRepository.fromMap(map)
+        assertEquals(custom.web, back.web)
+    }
+
+    @Test fun v11_snapshot_wallets_pnl_and_asset() {
+        val hub = com.coinportracker.data.HubState(ready = true)
+        val w = WebSnapshot.wallets(hub)
+        assertTrue(w.contains("\"items\":[]"))
+        val p = WebSnapshot.pnl(hub, null)
+        assertTrue(p.contains("\"currency\":\"BRL\""))
+        assertNull(WebSnapshot.asset(hub, "NONEXISTENT", emptyList()))
+    }
 }

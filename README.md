@@ -1,9 +1,20 @@
+<div align="center">
+
+<img src="app/src/main/assets/web/icon.svg" width="92" alt="CoinPortracker Logo" />
+
 # CoinPortracker
 
 **Portfólio cripto privado, somente leitura (watch-only) e open source para Android.**
-Kotlin · Jetpack Compose · **v10.0.0** (Liquid Glass & Precisão de P&L)
+
+![Version](https://img.shields.io/badge/vers%C3%A3o-11.0.0-4DF2D8?style=flat-square&labelColor=0B0E1A)
+![Android](https://img.shields.io/badge/Android-8.0%2B-60A5FA?style=flat-square&labelColor=0B0E1A)
+![Stack](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-8B5CF6?style=flat-square&labelColor=0B0E1A)
+![License](https://img.shields.io/badge/Licen%C3%A7a-Apache--2.0-34D399?style=flat-square&labelColor=0B0E1A)
+![Privacy](https://img.shields.io/badge/Watch--Only-Local--First-0B0E1A?style=flat-square&labelColor=131B33)
 
 > 🇺🇸 [English](#english)
+
+</div>
 
 ---
 
@@ -17,6 +28,12 @@ O **CoinPortracker** acompanha todas as suas carteiras, redes e posições de st
 - **Visual Liquid Glass (v10):** superfícies translúcidas em camadas com bordas especulares direcionais, dock flutuante com lente líquida, grade bento e gráficos cúbicos suaves — inspirado em **iOS Liquid Glass**, **One UI 8**, **Android Material 3 Expressive**, **Phantom**, **Trust Wallet**, **Uniswap** e **Trezor**.
 
 ---
+
+## Novidades da versão 11.0.0
+
+- **Ajustes limpos e agrupados:** 4 blocos coesos (`Portfólio`, `Aparência e mídia`, `Conexão e PC`, `Segurança e app`), sem seção de `"Dev"` exposta e sem controles manuais de intervalo — o saldo atualiza automaticamente na abertura com mínimo consumo de banda via WebSocket + ticks rápidos.
+- **Web Host (PC) de nível executivo:** terminal web Liquid Glass com 7 abas (`Visão Geral`, `Ativos` + gaveta de detalhes, `Lucro & Prejuízo`, `Carteiras`, `Alocação` em rosca SVG, `Staking`, `Atividade`), exportação CSV, 3 temas (`Obsidian`, `Midnight`, `Aurora`), `WakeLock` + `WifiLock` e nova tela `WebHostScreen` no celular.
+- **Nova identidade visual:** logo geométrico suave (`BrandMark` e ícones do launcher) e iconografia arredondada em todo o app.
 
 ## Novidades da versão 10.0.0
 
@@ -50,25 +67,25 @@ O **CoinPortracker** acompanha todas as suas carteiras, redes e posições de st
 | **Carteiras** | Suporte watch-only para **Bitcoin, Solana, Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Litecoin, Dogecoin, Tron, XRP, Cardano, TON, Stellar, Cosmos, Near, Sui e Aptos**, além de carteiras manuais. |
 | **Atividade** | Histórico on-chain classificado (entradas, saídas, swaps, rendimentos e transferências entre contas próprias), busca e filtros. |
 | **Contábil** | Livro de operações manuais, importação/exportação CSV/JSON e informe fiscal com regras editáveis. |
-| **Web Host** | Painel somente leitura no navegador pela rede Wi-Fi local com pareamento por QR/código. |
-| **Segurança & Backup** | SQLCipher + Android Keystore, bloqueio por biometria/PIN, proteção de tela, ocultar saldos e backup completo `.cptbk` cifrado (AES-256-GCM + PBKDF2). |
+| **Web Host (PC)** | Terminal web Liquid Glass com 7 abas (`Visão Geral`, `Ativos` + gaveta de detalhes, `Lucro & Prejuízo`, `Carteiras`, `Alocação` em rosca SVG, `Staking`, `Atividade`), CSV, 3 temas e pareamento por QR/código. |
+| **Ajustes & Privacidade** | 4 blocos organizados (`Portfólio`, `Aparência e mídia`, `Conexão e PC`, `Segurança e app`), sincronização em tempo real automática na abertura e SQLCipher + Keystore + backup `.cptbk` cifrado. |
 
 ---
 
-## Instalar pelo APK (v10.0.0)
+## Instalar pelo APK (v11.0.0)
 
 > [!IMPORTANT]
-> O APK oficial da **10.0.0** foi assinado com uma chave RSA 4096 de uso único, destruída após a assinatura. Se você já usa a **9.0.0** ou anterior, exporte o backup completo criptografado, desinstale a versão antiga, instale a **10.0.0** e restaure o backup.
+> O APK oficial da **11.0.0** foi assinado com uma chave RSA 4096 de uso único, destruída após a assinatura. Se você já usa a **10.0.0** ou anterior, exporte o backup completo criptografado, desinstale a versão antiga, instale a **11.0.0** e restaure o backup.
 
-1. Baixe [`release/CoinPortracker.apk`](release/CoinPortracker.apk) (ou da release `v10.0.0`).
+1. Baixe [`release/CoinPortracker.apk`](release/CoinPortracker.apk) (ou da release `v11.0.0`).
 2. **Confira o SHA-256 do arquivo** contra [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
    ```text
-   b9b09dab184f1d1879e3e5c2c0e26d529bbedb0481b536c0dbfbfbe69ea9e7c1  CoinPortracker.apk
+   efbe9fd36df3c1780514125be6574b63a61174fe8a511459c7390b4ca7df161f  CoinPortracker.apk
    ```
 3. **Confira o certificado de assinatura** (`apksigner verify --print-certs CoinPortracker.apk`):
-   - **DN:** `CN=CoinPortracker 10.0.0, O=CoinPortracker, C=BR`
-   - **SHA-256:** `757c34951cbd4d983c2a485b71b61a71b62565f6e169d8cbef22af59b1545727`
-   - **SHA-1:** `1e771fb2d821c4bc7c15259411e1a7f88670a6f4`
+   - **DN:** `CN=CoinPortracker 11.0.0, O=CoinPortracker, C=BR`
+   - **SHA-256:** `f60c989a18307158f3988e30f1f95f304094399e996b84df1edee5d31bcda1ba`
+   - **SHA-1:** `b2b9fd2272bfa89d9b001f7188af0c676234b7b7`
 4. No Android **8.0+**, permita instalar apps desconhecidos se solicitado e conclua a instalação.
 
 ---
@@ -109,19 +126,19 @@ Testes opcionais: `-Plive=true` (consultas reais às redes) e `-Pshots=true` (re
 
 ## English
 
-**CoinPortracker** is a private, **watch-only**, open-source crypto portfolio tracker for Android built with Kotlin and Jetpack Compose (**v10.0.0**).
+**CoinPortracker** is a private, **watch-only**, open-source crypto portfolio tracker for Android built with Kotlin and Jetpack Compose (**v11.0.0**).
 
 - **Watch-only & Local-first:** paste public addresses only; private keys and seed phrases are rejected. All data stays encrypted locally using SQLCipher (AES-256) and Android Keystore. No account, no ads, no telemetry.
-- **v10.0.0 Liquid Glass Design:** layered translucent surfaces with directional specular borders, floating Liquid Glass dock with animated lens, uniform bento grids, smooth cubic spline charts, and a curated 10-color fintech Donut palette across Dark (Obsidian Glass), Black (OLED Smoked Glass), and Light (One UI 8 Porcelain) themes.
-- **v10.0.0 P&L & Math Fixes:** live SOL valuation for staking rewards, chart-to-Real-P&L yield reconciliation, consistent BRL/USD chart currency formatting, dynamic timeframe headlines, sub-interval movement tracking in `HistoryEngine`, principal-only staking average cost, proportional wallet/network P&L allocation, interactive P&L chart scrubbing, `NaN`/`Infinity`/rounding sign guards, and `WebSnapshot` APR formatting fix.
+- **v11.0.0 Settings, Web Terminal & Brand Refresh:** reorganized 4-group Settings (`Portfólio`, `Aparência e mídia`, `Conexão e PC`, `Segurança e app`), instant automatic balance sync via WebSocket + quick ticks, a complete 7-view Liquid Glass PC Web Dashboard (Overview, Assets + detail drawer, Real P&L, Wallets, Allocation SVG Donut, Staking, Activity, CSV export, 3 themes, `WakeLock` + `WifiLock`), and a smooth new geometric brand mark & rounded iconography.
+- **v10.0.0 Liquid Glass Design & P&L Accuracy:** layered translucent surfaces, floating Liquid Glass dock, uniform bento grids, cubic spline charts, live SOL staking valuation, chart-to-Real-P&L yield reconciliation, sub-interval `HistoryEngine` tracking, and proportional wallet/network P&L allocation.
 
-### Install & Verify (v10.0.0)
+### Install & Verify (v11.0.0)
 - **APK:** [`release/CoinPortracker.apk`](release/CoinPortracker.apk)
-- **APK SHA-256:** `b9b09dab184f1d1879e3e5c2c0e26d529bbedb0481b536c0dbfbfbe69ea9e7c1`
-- **Signing Cert SHA-256:** `757c34951cbd4d983c2a485b71b61a71b62565f6e169d8cbef22af59b1545727`
-- **Signing Cert SHA-1:** `1e771fb2d821c4bc7c15259411e1a7f88670a6f4`
+- **APK SHA-256:** `efbe9fd36df3c1780514125be6574b63a61174fe8a511459c7390b4ca7df161f`
+- **Signing Cert SHA-256:** `f60c989a18307158f3988e30f1f95f304094399e996b84df1edee5d31bcda1ba`
+- **Signing Cert SHA-1:** `b2b9fd2272bfa89d9b001f7188af0c676234b7b7`
 
-If upgrading from **9.0.0** or earlier, export an encrypted full backup first, uninstall the old app, install **10.0.0**, and restore.
+If upgrading from **10.0.0** or earlier, export an encrypted full backup first, uninstall the old app, install **11.0.0**, and restore.
 
 ### Build & Test
 ```bash

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -55,11 +56,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
 
 enum class Tab(val route: String, val label: String, val icon: ImageVector, val iconSel: ImageVector) {
-    HOME("home", "Início", Icons.Outlined.Home, Icons.Filled.Home),
-    ASSETS("assets", "Ativos", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet),
-    ANALYSIS("analysis", "Análise", Icons.Outlined.DonutLarge, Icons.Filled.DonutLarge),
-    ACTIVITY("activity", "Atividade", Icons.Outlined.ReceiptLong, Icons.Filled.ReceiptLong),
-    SETTINGS("settings", "Ajustes", Icons.Outlined.Settings, Icons.Filled.Settings),
+    HOME("home", "Início", Icons.Outlined.Home, Icons.Rounded.Home),
+    ASSETS("assets", "Ativos", Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
+    ANALYSIS("analysis", "Análise", Icons.Outlined.DonutLarge, Icons.Rounded.DonutLarge),
+    ACTIVITY("activity", "Atividade", Icons.Outlined.SwapVert, Icons.Rounded.SwapVert),
+    SETTINGS("settings", "Ajustes", Icons.Outlined.Tune, Icons.Rounded.Tune),
 }
 
 @Composable

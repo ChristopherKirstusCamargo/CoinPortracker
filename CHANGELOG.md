@@ -1,5 +1,26 @@
 # Changelog
 
+## 11.0.0 — 02/12/2026
+
+**Assinatura de uso único**
+- APK oficial assinado com chave RSA 4096 gerada só para esta build (`CN=CoinPortracker 11.0.0, O=CoinPortracker, C=BR`), destruída em seguida.
+- SHA-256 do APK: `efbe9fd36df3c1780514125be6574b63a61174fe8a511459c7390b4ca7df161f`.
+- Certificado: SHA-256 `f60c989a18307158f3988e30f1f95f304094399e996b84df1edee5d31bcda1ba` · SHA-1 `b2b9fd2272bfa89d9b001f7188af0c676234b7b7`.
+- Quem já usa a 10.0.0 ou anterior precisa exportar o backup completo criptografado, desinstalar, instalar a 11.0.0 e restaurar.
+
+**Configurações reorganizadas e sincronização instantânea**
+- Nova organização dos Ajustes em 4 blocos coesos (`Portfólio`, `Aparência e mídia`, `Conexão e PC`, `Segurança e app`) com ícones em badges squircle translúcidos e divisores sutis.
+- Removida a seção `"Atualização do saldo"` (e os seletores manuais de 30s/60s e `"Saldo ao vivo"`): o aplicativo passa a atualizar em tempo real por padrão ao abrir, combinando WebSocket (`ChainWatch`) com ticks rápidos e evitando requisições REST redundantes quando o stream já entregou cotações recentes.
+- Removido o bloco `"Avançado (Dev)"` dos ajustes visíveis ao usuário: recursos úteis de rede/preço/diagnóstico foram movidos para `"Fontes e redes"` e `"Regras fiscais"` foi integrado em `"Preço do portfólio"`.
+- `"Tema e animações"` unifica tema visual, animações e `"Modo de baixo consumo"`.
+
+**Web Host (PC) completo e estável**
+- Novo terminal web Liquid Glass (7 visualizações: Visão Geral, Ativos com gaveta lateral de detalhes, Lucro & Prejuízo, Carteiras, Alocação com rosca SVG interativa, Staking e Atividade), gráfico cúbico com tooltip ao passar o mouse, exportação CSV, troca de tema (`Obsidian`, `Midnight`, `Aurora`), atalhos de teclado e máscara local de privacidade — mantendo acesso estritamente somente leitura e CSP rigorosa.
+- Estabilidade reforçada no Android: `WAKE_LOCK` + `WifiLock` em `WebHostService`, sincronização contínua em segundo plano enquanto o painel estiver ativo, limites ampliados no `WebServer` (48 conexões / 16 por IP / 20s / resposta `503`), `chartCache` por moeda/privacidade e nova tela `WebHostScreen` com controles completos.
+
+**Identidade visual & Ícones**
+- Novo logo geométrico suave (`BrandMark`, `icon.svg`, `ic_launcher*`, `splash_mark.png`) com fundo `#FF0B0E1A` e atualização da iconografia arredondada no app.
+
 ## 10.0.0 — 02/12/2026
 
 **Assinatura de uso único**

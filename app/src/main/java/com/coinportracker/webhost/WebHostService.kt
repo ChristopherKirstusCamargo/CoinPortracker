@@ -7,8 +7,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -31,6 +33,9 @@ import kotlinx.coroutines.launch
 class WebHostService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var watch: Job? = null
+    private var awakeWatch: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
 
     companion object {
         const val CHANNEL = "webhost"
@@ -72,6 +77,12 @@ class WebHostService : Service() {
                 if (watch == null) watch = scope.launch {
                     WebHostController.state.map { Triple(it.running, it.pending.map { p -> p.id }, it.primary?.ip to it.devices.size) }.distinctUntilChanged().collect { notifyNow() }
                 }
+                if (awakeWatch == null) awakeWatch = scope.launch {
+                    (applicationContext as com.coinportracker.CoinPortrackerApp).container.settings.settings
+                        .map { it.web.keepAwake }
+                        .distinctUntilChanged()
+                        .collect { keep -> if (keep) acquireLocks() else releaseLocks() }
+                }
             }
         }
         return START_NOT_STICKY
@@ -88,10 +99,37 @@ class WebHostService : Service() {
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, build(st)) }
     }
 
+    private fun acquireLocks() {
+        runCatching {
+            if (wakeLock == null) {
+                val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CoinPortracker:WebHost").apply { setReferenceCounted(false) }
+            }
+            if (wakeLock?.isHeld == false) wakeLock?.acquire(4 * 60 * 60 * 1000L)
+        }
+        runCatching {
+            if (wifiLock == null) {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else @Suppress("DEPRECATION") WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                wifiLock = wm.createWifiLock(mode, "CoinPortracker:WebHost").apply { setReferenceCounted(false) }
+            }
+            if (wifiLock?.isHeld == false) wifiLock?.acquire()
+        }
+    }
+
+    private fun releaseLocks() {
+        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+        wakeLock = null
+        runCatching { if (wifiLock?.isHeld == true) wifiLock?.release() }
+        wifiLock = null
+    }
+
     private fun shutdown(reason: String?) {
         WebHostController.onPendingChanged = null
         WebHostController.stop(this, reason)
         watch?.cancel(); watch = null
+        awakeWatch?.cancel(); awakeWatch = null
+        releaseLocks()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -100,6 +138,7 @@ class WebHostService : Service() {
         // o sistema ou o usuário encerrou o serviço: o servidor nunca fica rodando escondido
         WebHostController.onPendingChanged = null
         if (WebHostController.state.value.running) WebHostController.stop(this, "Serviço encerrado.")
+        releaseLocks()
         scope.cancel()
         super.onDestroy()
     }

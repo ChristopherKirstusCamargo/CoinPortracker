@@ -63,9 +63,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
     private var lastBalanceAttempt = 0L
     private var balanceFailures = 0
     private var lastHistorySync = 0L
+    @Volatile private var lastStreamAt = 0L
+    @Volatile private var lastFgRefreshAt = 0L
 
     private val foreground = MutableStateFlow(false)
-    fun setForeground(v: Boolean) { foreground.value = v }
+    fun setForeground(v: Boolean) {
+        val was = foreground.value
+        foreground.value = v
+        if (v && !was) {
+            val now = System.currentTimeMillis()
+            if (now - lastFgRefreshAt > 4_000L) {
+                lastFgRefreshAt = now
+                viewModelScope.launch(Dispatchers.IO) {
+                    val low = runCatching { c.settings.current().lowPower }.getOrDefault(false)
+                    if (!low) {
+                        com.coinportracker.core.catchingNonCancel { c.chain.refreshPrices(fast = true) }
+                        com.coinportracker.core.catchingNonCancel { c.chain.syncAll(withHistory = false, quick = true, silent = true) }
+                    }
+                }
+            }
+        }
+    }
 
     init {
         // restos de uma leitura de backup interrompida (o app foi fechado no meio)
@@ -77,12 +95,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
             fullSync(manual = false)
         }
         viewModelScope.launch {
-            val plans = combine(foreground, c.settings.settings.map { Triple(it.foregroundRefreshSec, it.liveBalance, it.lowPower) }.distinctUntilChanged()) { fg, (sec, live, low) ->
-                if (low && fg) RefreshPlan(5 * 60_000L, false, true) else RefreshScheduler.plan(fg, sec, live)
+            val hostOn = com.coinportracker.webhost.WebHostController.state.map { it.running }.distinctUntilChanged()
+            val plans = combine(foreground, hostOn, c.settings.settings.map { it.lowPower }.distinctUntilChanged()) { fg, host, low ->
+                val active = fg || host
+                if (low && active) RefreshPlan(5 * 60_000L, false, true) else RefreshScheduler.plan(active, 15, true)
             }
             RefreshScheduler.run(plans) { p -> tick(p) }
         }
         viewModelScope.launch {
+            val hostOn = com.coinportracker.webhost.WebHostController.state.map { it.running }.distinctUntilChanged()
             val watches = c.db.wallets().observeAll().map { list ->
                 list.mapNotNull { w ->
                     if (w.archived) return@mapNotNull null
@@ -91,10 +112,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
                     com.coinportracker.onchain.WatchWallet(w.id, addr, kind)
                 }
             }.distinctUntilChanged()
-            combine(foreground, c.settings.settings.map { it.lowPower }.distinctUntilChanged(), watches) { fg, low, ws ->
-                Triple(fg, low, ws)
-            }.collectLatest { (fg, low, ws) ->
-                if (!fg || low || ws.isEmpty()) return@collectLatest
+            combine(foreground, hostOn, c.settings.settings.map { it.lowPower }.distinctUntilChanged(), watches) { fg, host, low, ws ->
+                Triple(fg || host, low, ws)
+            }.collectLatest { (active, low, ws) ->
+                if (!active || low || ws.isEmpty()) return@collectLatest
                 withContext(Dispatchers.IO) { com.coinportracker.onchain.ChainWatch(c.http).run(ws, ::onChainWake, ::onStreamPrices) }
             }
         }
@@ -152,7 +173,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { balanceFailures = (balanceFailures + 1).coerceAtMost(6) }
         }
-        c.chain.refreshPrices(fast = p.live || p.everyMs <= 30_000L)
+        if (System.currentTimeMillis() - lastStreamAt >= 10_000L) {
+            c.chain.refreshPrices(fast = p.live || p.everyMs <= 30_000L)
+        }
     }
 
     private fun onChainWake(w: com.coinportracker.onchain.WatchWake) {
@@ -166,6 +189,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
     }
 
     private fun onStreamPrices(m: Map<String, Double>) {
+        lastStreamAt = System.currentTimeMillis()
         viewModelScope.launch(Dispatchers.IO) { c.chain.noteStreamPrices(m) }
     }
 

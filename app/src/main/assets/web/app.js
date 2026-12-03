@@ -1,244 +1,821 @@
-'use strict';
-// CoinPortracker Web — painel somente leitura. Todo texto entra por textContent (nunca innerHTML).
 (function () {
+  "use strict";
+
+  const VIEW_TITLES = {
+    overview: "Visão Geral",
+    assets: "Ativos",
+    pnl: "Lucro & Prejuízo",
+    wallets: "Carteiras",
+    allocation: "Alocação",
+    staking: "Staking",
+    activity: "Atividade",
+  };
+  const PALETTE = ["#4DF2D8", "#60A5FA", "#8B5CF6", "#34D399", "#FBBF24", "#FB7185", "#38BDF8", "#A78BFA", "#F472B6", "#94A3B8"];
+  const RANGES = ["H24", "D7", "M1", "M3", "Y1", "ALL"];
+
+  const state = {
+    view: "overview",
+    range: "M1",
+    allocMode: "byAsset",
+    sortKey: "sort",
+    sortAsc: false,
+    search: "",
+    actKind: "",
+    localHide: localStorage.getItem("cpt_hide") === "1",
+    theme: localStorage.getItem("cpt_theme") || "",
+    meta: null,
+    summary: null,
+    assets: null,
+    allocation: null,
+    staking: null,
+    wallets: null,
+    pnl: null,
+    chart: null,
+    activity: null,
+    pollToken: null,
+    failCount: 0,
+    timer: null,
+  };
+
   const $ = (id) => document.getElementById(id);
-  const H = { 'X-Requested-With': 'cpt' };
-  const S = { range: 'M1', tab: 'assets', alloc: 'byAsset', assets: [], allocation: null, act: { offset: 0, items: [], total: 0 }, timer: null, preview: false, offline: false };
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  };
 
-  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
-  function dirClass(d) { return d === 'up' ? 'up' : d === 'down' ? 'down' : ''; }
-  function setText(id, t, dir) { const n = $(id); n.textContent = t == null ? '—' : t; n.classList.remove('up', 'down'); const c = dirClass(dir); if (c) n.classList.add(c); }
-
-  async function api(path) {
-    let r;
-    try { r = await fetch('/api/v1/' + path, { headers: H, credentials: 'same-origin', cache: 'no-store' }); }
-    catch (e) { setOffline(true); throw e; }
-    setOffline(false);
-    if (r.status === 401) { showPair('Sessão encerrada. Pareie de novo.'); throw new Error('401'); }
-    if (r.status === 403) { showPair('Acesso bloqueado no celular.'); throw new Error('403'); }
-    if (!r.ok) throw new Error(String(r.status));
-    return r.json();
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
   }
 
-  function setOffline(v) {
-    if (S.offline === v) return; S.offline = v;
-    $('offline').hidden = !v; const c = $('conn'); c.textContent = v ? 'Sem conexão' : 'Conectado'; c.classList.toggle('bad', v);
+  function applyTheme(t) {
+    const chosen = t || state.theme || (state.meta && state.meta.theme) || "obsidian";
+    document.documentElement.setAttribute("data-theme", chosen);
+    document.querySelectorAll(".theme-chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.theme === chosen);
+    });
   }
 
-  // ---------- pareamento ----------
-  function showPair(msg) {
-    stopPolling(); $('app').hidden = true; $('pair').hidden = false;
-    if (msg) say(msg, 'err');
-    $('code').focus();
+  function mask(v) {
+    if (state.localHide || (state.meta && state.meta.hideValues)) return "••••••";
+    return v === undefined || v === null ? "—" : String(v);
   }
-  function say(t, kind) { const m = $('pairMsg'); m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
 
-  async function pair(code) {
-    $('pairBtn').disabled = true; say('Conferindo…');
+  async function req(url, opts = {}) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 8000);
     try {
-      const r = await fetch('/auth/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ code: code }) });
-      const j = await r.json().catch(() => ({}));
-      if (r.status === 200) { say('Pareado.', 'ok'); start(); return; }
-      if (r.status === 202 && j.poll) { say('Aprove o acesso no celular (notificação ou tela do Web Host)…'); waitApproval(j.poll, Date.now()); return; }
-      say(j.error || 'Não foi possível parear.', 'err');
-      if (j.attemptsLeft != null) say((j.error || 'Código incorreto.') + ' Restam ' + j.attemptsLeft + ' tentativas.', 'err');
-    } catch (e) { say('Sem conexão com o celular. Confira se ele está na mesma rede Wi-Fi.', 'err'); }
-    finally { $('pairBtn').disabled = false; }
-  }
-
-  async function waitApproval(poll, since) {
-    if (Date.now() - since > 125000) { say('O pedido expirou. Gere um novo código no celular.', 'err'); return; }
-    try {
-      const r = await fetch('/auth/status', { headers: { 'X-Pair': poll }, credentials: 'same-origin', cache: 'no-store' });
-      if (r.status === 200) { say('Aprovado.', 'ok'); start(); return; }
-      if (r.status !== 202) { const j = await r.json().catch(() => ({})); say(j.error || 'Pedido recusado.', 'err'); return; }
-    } catch (e) { /* tenta de novo */ }
-    setTimeout(() => waitApproval(poll, since), 2000);
-  }
-
-  // ---------- painel ----------
-  async function start() {
-    let s;
-    try { s = await api('session'); } catch (e) { return; }
-    S.preview = !!s.preview;
-    $('logout').hidden = S.preview;
-    $('pair').hidden = true; $('app').hidden = false;
-    loadAll(); startPolling();
-  }
-
-  function startPolling() { stopPolling(); S.timer = setInterval(() => { if (!document.hidden) loadLive(); }, 15000); }
-  function stopPolling() { if (S.timer) clearInterval(S.timer); S.timer = null; }
-
-  function loadAll() { loadSummary(); loadChart(); loadTab(); }
-  function loadLive() { loadSummary(); if (S.tab === 'assets') loadAssets(); }
-
-  async function loadSummary() {
-    let j; try { j = await api('summary'); } catch (e) { return; }
-    setText('total', j.total);
-    setText('chg', (j.change24h || '—') + ' (' + (j.change24hPct || '—') + ')', j.change24hDir);
-    const hasReal = j.result != null;
-    $('real').hidden = false;
-    setText('invested', hasReal ? j.invested : 'Não informado');
-    setText('result', hasReal ? j.result + ' (' + j.resultPct + ')' : '—', j.resultDir);
-    setText('realized', j.realized); setText('unrealized', j.unrealized);
-    $('updated').textContent = j.lastSync ? 'Atualizado ' + ago(j.lastSync, j.now) : (j.ready ? '' : 'Carregando no celular…');
-  }
-
-  function ago(t, now) {
-    const s = Math.max(0, Math.round(((now || Date.now()) - t) / 1000));
-    if (s < 60) return 'agora'; if (s < 3600) return 'há ' + Math.round(s / 60) + ' min';
-    if (s < 86400) return 'há ' + Math.round(s / 3600) + ' h'; return 'há ' + Math.round(s / 86400) + ' d';
-  }
-
-  async function loadChart() {
-    const svg = $('chart'); const msg = $('chartMsg'); msg.textContent = 'Carregando gráfico…';
-    let j; try { j = await api('chart?range=' + encodeURIComponent(S.range)); } catch (e) { msg.textContent = 'Gráfico indisponível agora.'; return; }
-    clear(svg);
-    const p = j.points || [];
-    if (p.length < 2) { msg.textContent = 'Ainda sem histórico suficiente para este período.'; return; }
-    msg.textContent = j.normalized ? 'Valores ocultos: só a forma do gráfico.' : '';
-    let lo = Infinity, hi = -Infinity; const t0 = p[0][0], t1 = p[p.length - 1][0];
-    for (const q of p) { if (q[1] < lo) lo = q[1]; if (q[1] > hi) hi = q[1]; }
-    const W = 600, Hh = 180, pad = 8, span = hi - lo || 1, tspan = t1 - t0 || 1;
-    const pts = p.map((q) => [((q[0] - t0) / tspan) * W, Hh - pad - ((q[1] - lo) / span) * (Hh - 2 * pad)]);
-    const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
-    const ns = 'http://www.w3.org/2000/svg';
-    const up = p[p.length - 1][1] >= p[0][1];
-    const area = document.createElementNS(ns, 'path');
-    area.setAttribute('d', d + ' L' + W + ' ' + Hh + ' L0 ' + Hh + ' Z'); area.setAttribute('fill', up ? 'rgba(61,220,132,0.08)' : 'rgba(255,92,92,0.08)');
-    const line = document.createElementNS(ns, 'path');
-    line.setAttribute('d', d); line.setAttribute('fill', 'none'); line.setAttribute('stroke', up ? '#3ddc84' : '#ff5c5c'); line.setAttribute('stroke-width', '2'); line.setAttribute('vector-effect', 'non-scaling-stroke');
-    svg.appendChild(area); svg.appendChild(line);
-  }
-
-  function loadTab() { ({ assets: loadAssets, allocation: loadAllocation, staking: loadStaking, activity: () => loadActivity(true) })[S.tab](); }
-
-  function skeleton(list, n) { clear(list); for (let i = 0; i < n; i++) list.appendChild(el('div', 'skel')); }
-  function empty(list, t) { clear(list); list.appendChild(el('div', 'empty', t)); }
-
-  async function loadAssets() {
-    const list = $('assetList'); if (!S.assets.length) skeleton(list, 5);
-    try { S.assets = (await api('assets')).items || []; } catch (e) { if (!S.assets.length) empty(list, 'Não foi possível ler os ativos agora.'); return; }
-    renderAssets();
-  }
-
-  function renderAssets() {
-    const list = $('assetList'); const q = $('assetQ').value.trim().toLowerCase(); const sort = $('assetSort').value;
-    let a = S.assets.filter((x) => !q || x.symbol.toLowerCase().includes(q) || x.name.toLowerCase().includes(q) || x.networks.some((n) => n.toLowerCase().includes(q)));
-    const num = (s) => { const v = parseFloat(String(s).replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.')); return isNaN(v) ? -1e18 : v; };
-    if (sort === 'value') a.sort((x, y) => y.sort - x.sort);
-    else if (sort === 'change') a.sort((x, y) => num(y.change24h) - num(x.change24h));
-    else if (sort === 'pnl') a.sort((x, y) => num(y.pnlPct) - num(x.pnlPct));
-    else a.sort((x, y) => x.symbol.localeCompare(y.symbol));
-    clear(list);
-    if (!a.length) { empty(list, S.assets.length ? 'Nada encontrado com essa busca.' : 'Nenhum ativo ainda. Adicione uma carteira no app.'); return; }
-    for (const x of a) {
-      const it = el('div', 'item');
-      it.appendChild(el('div', 'badge', x.symbol.slice(0, 3)));
-      const g = el('div', 'grow'); g.appendChild(el('div', 't1', x.symbol + (x.staking ? ' · staking' : '')));
-      g.appendChild(el('div', 't2', x.amount + ' · ' + x.networks.join(', '))); it.appendChild(g);
-      const r = el('div', 'num'); r.appendChild(el('div', 't1', x.value));
-      const c = el('div', 't2 ' + dirClass(x.change24hDir), x.change24h + ' 24 h'); r.appendChild(c);
-      if (x.pnl !== '—') r.appendChild(el('div', 't2 ' + dirClass(x.pnlDir), x.pnl + ' (' + x.pnlPct + ')'));
-      it.appendChild(r); list.appendChild(it);
+      const headers = Object.assign({ "X-Requested-With": "cpt" }, opts.headers || {});
+      const res = await fetch(url, Object.assign({}, opts, { headers, signal: ctrl.signal, credentials: "same-origin" }));
+      clearTimeout(tid);
+      if (res.status === 401) {
+        enterGate();
+        throw new Error("unauthorized");
+      }
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        const err = new Error(j.error || "Erro HTTP " + res.status);
+        err.status = res.status;
+        err.data = j;
+        throw err;
+      }
+      return await res.json();
+    } catch (e) {
+      clearTimeout(tid);
+      throw e;
     }
   }
 
-  async function loadAllocation() {
-    const list = $('allocList'); if (!S.allocation) skeleton(list, 4);
-    try { S.allocation = await api('allocation'); } catch (e) { if (!S.allocation) empty(list, 'Não foi possível ler a alocação agora.'); return; }
-    renderAllocation();
+  function enterGate(msg) {
+    clearTimeout(state.timer);
+    $("shell").classList.add("hidden");
+    $("gate").classList.remove("hidden");
+    if (msg) $("pairMsg").textContent = msg;
+    const hash = location.hash || "";
+    const m = hash.match(/p=([^&]+)/);
+    if (m && m[1]) {
+      $("code").value = decodeURIComponent(m[1]);
+      history.replaceState(null, "", location.pathname);
+    }
+  }
+
+  function enterShell() {
+    $("gate").classList.add("hidden");
+    $("shell").classList.remove("hidden");
+    applyTheme();
+  }
+
+  async function pollApproval() {
+    if (!state.pollToken) return;
+    try {
+      const r = await req("/auth/status?poll=" + encodeURIComponent(state.pollToken));
+      if (r.status === "approved") {
+        state.pollToken = null;
+        enterShell();
+        await refreshAll(true);
+        return;
+      }
+      if (r.status === "denied") {
+        state.pollToken = null;
+        $("pairMsg").textContent = "Acesso recusado no celular.";
+        return;
+      }
+      setTimeout(pollApproval, 1500);
+    } catch (_) {
+      setTimeout(pollApproval, 2500);
+    }
+  }
+
+  async function handlePair(e) {
+    e.preventDefault();
+    const code = $("code").value.replace(/\s+/g, "");
+    if (!code) return;
+    $("pairBtn").disabled = true;
+    $("pairMsg").textContent = "Conectando…";
+    try {
+      const r = await fetch("/auth/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "cpt" },
+        body: JSON.stringify({ code }),
+        credentials: "same-origin",
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 200) {
+        enterShell();
+        await refreshAll(true);
+      } else if (r.status === 202 && j.poll) {
+        state.pollToken = j.poll;
+        $("pairMsg").textContent = "Aprove a conexão na notificação do celular…";
+        pollApproval();
+      } else {
+        $("pairMsg").textContent = j.error || "Não foi possível parear.";
+      }
+    } catch (_) {
+      $("pairMsg").textContent = "Sem resposta do celular. Verifique o Wi-Fi.";
+    } finally {
+      $("pairBtn").disabled = false;
+    }
+  }
+
+  function setConn(ok) {
+    const pill = $("connPill");
+    const banner = $("netBanner");
+    const retry = $("retryBtn");
+    if (ok) {
+      pill.textContent = "Conectado";
+      pill.className = "conn-pill ok";
+      banner.classList.add("hidden");
+      retry.classList.add("hidden");
+    } else {
+      pill.textContent = "Reconectando…";
+      pill.className = "conn-pill warn";
+      banner.classList.remove("hidden");
+      retry.classList.remove("hidden");
+    }
+  }
+
+  async function refreshAll(withHeavy = false) {
+    try {
+      const tasks = [
+        req("/api/v1/meta").then((d) => { state.meta = d; applyTheme(); }),
+        req("/api/v1/summary").then((d) => { state.summary = d; }),
+        req("/api/v1/assets").then((d) => { state.assets = d; }),
+      ];
+      if (withHeavy || !state.chart || state.view === "overview") {
+        tasks.push(req("/api/v1/chart?range=" + state.range).then((d) => { state.chart = d; }));
+      }
+      if (withHeavy || state.view === "allocation" || state.view === "overview") {
+        tasks.push(req("/api/v1/allocation").then((d) => { state.allocation = d; }));
+      }
+      if (withHeavy || state.view === "staking") {
+        tasks.push(req("/api/v1/staking").then((d) => { state.staking = d; }));
+      }
+      if (withHeavy || state.view === "wallets") {
+        tasks.push(req("/api/v1/wallets").then((d) => { state.wallets = d; }));
+      }
+      if (withHeavy || state.view === "pnl") {
+        tasks.push(req("/api/v1/pnl").then((d) => { state.pnl = d; }));
+      }
+      if (withHeavy || state.view === "activity") {
+        const aq = new URLSearchParams({ limit: "60" });
+        if (state.actKind) aq.set("kind", state.actKind);
+        if (state.search) aq.set("q", state.search);
+        tasks.push(req("/api/v1/activity?" + aq.toString()).then((d) => { state.activity = d; }));
+      }
+      await Promise.all(tasks);
+      state.failCount = 0;
+      setConn(true);
+      if (state.meta) {
+        $("navWallets").classList.toggle("hidden", state.meta.showWallets === false);
+        $("navActivity").classList.toggle("hidden", state.meta.showActivity === false);
+        $("liveBadge").lastElementChild.textContent = "AO VIVO · " + (state.meta.refreshSec || 5) + "s";
+      }
+      render();
+    } catch (e) {
+      if (e.message === "unauthorized") return;
+      state.failCount++;
+      setConn(false);
+    } finally {
+      scheduleNext();
+    }
+  }
+
+  function scheduleNext() {
+    clearTimeout(state.timer);
+    const baseMs = ((state.meta && state.meta.refreshSec) ? state.meta.refreshSec : 5) * 1000;
+    const waitMs = state.failCount > 0 ? Math.min(30000, 2000 * Math.pow(2, Math.min(state.failCount, 4))) : baseMs;
+    state.timer = setTimeout(() => refreshAll(false), waitMs);
+  }
+
+  function badge(text, dir) {
+    const cls = dir === "up" ? "badge up" : dir === "down" ? "badge down" : "badge neu";
+    return el("span", cls, text || "—");
+  }
+
+  function buildChart(chartData) {
+    const wrap = el("div", "chart-box");
+    const pts = (chartData && chartData.points) || [];
+    if (pts.length < 2) {
+      wrap.appendChild(el("div", "muted", "Sem dados suficientes para este período."));
+      return wrap;
+    }
+    const W = 720, H = 210, P = 14;
+    const ys = pts.map((p) => p[1]);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const spanY = (maxY - minY) || 1;
+    const coords = pts.map((p, i) => [
+      P + (i / (pts.length - 1)) * (W - P * 2),
+      H - P - ((p[1] - minY) / spanY) * (H - P * 2),
+      p[0],
+      p[1],
+    ]);
+
+    let d = `M ${coords[0][0].toFixed(1)} ${coords[0][1].toFixed(1)}`;
+    for (let i = 1; i < coords.length; i++) {
+      const p0 = coords[i - 1], p1 = coords[i];
+      const cx = ((p0[0] + p1[0]) / 2).toFixed(1);
+      d += ` C ${cx} ${p0[1].toFixed(1)}, ${cx} ${p1[1].toFixed(1)}, ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
+    }
+    const area = d + ` L ${coords[coords.length - 1][0].toFixed(1)} ${H - P} L ${coords[0][0].toFixed(1)} ${H - P} Z`;
+    const isUp = ys[ys.length - 1] >= ys[0];
+    const strokeCol = isUp ? "var(--accent)" : "var(--down)";
+
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+
+    const defs = document.createElementNS(ns, "defs");
+    const lg = document.createElementNS(ns, "linearGradient");
+    lg.setAttribute("id", "cgrad");
+    lg.setAttribute("x1", "0"); lg.setAttribute("y1", "0"); lg.setAttribute("x2", "0"); lg.setAttribute("y2", "1");
+    const s1 = document.createElementNS(ns, "stop");
+    s1.setAttribute("offset", "0%"); s1.setAttribute("stop-color", strokeCol); s1.setAttribute("stop-opacity", "0.34");
+    const s2 = document.createElementNS(ns, "stop");
+    s2.setAttribute("offset", "100%"); s2.setAttribute("stop-color", strokeCol); s2.setAttribute("stop-opacity", "0.0");
+    lg.append(s1, s2); defs.appendChild(lg); svg.appendChild(defs);
+
+    const pArea = document.createElementNS(ns, "path");
+    pArea.setAttribute("d", area); pArea.setAttribute("fill", "url(#cgrad)");
+    const pLine = document.createElementNS(ns, "path");
+    pLine.setAttribute("d", d); pLine.setAttribute("fill", "none"); pLine.setAttribute("stroke", strokeCol); pLine.setAttribute("stroke-width", "2.6");
+    const guide = document.createElementNS(ns, "line");
+    guide.setAttribute("y1", String(P)); guide.setAttribute("y2", String(H - P));
+    guide.setAttribute("stroke", "rgba(255,255,255,0.22)"); guide.setAttribute("stroke-dasharray", "3 3"); guide.style.display = "none";
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("r", "4.5"); dot.setAttribute("fill", strokeCol); dot.style.display = "none";
+
+    svg.append(pArea, pLine, guide, dot);
+    wrap.appendChild(svg);
+
+    const tip = el("div", "chart-tip hidden");
+    wrap.appendChild(tip);
+
+    svg.addEventListener("mousemove", (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const idx = Math.round(ratio * (coords.length - 1));
+      const pt = coords[idx];
+      guide.setAttribute("x1", pt[0].toFixed(1)); guide.setAttribute("x2", pt[0].toFixed(1));
+      guide.style.display = "";
+      dot.setAttribute("cx", pt[0].toFixed(1)); dot.setAttribute("cy", pt[1].toFixed(1));
+      dot.style.display = "";
+      const dt = new Date(pt[2]).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      const valStr = chartData.normalized || state.localHide ? "••••••" : pt[3].toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " " + (chartData.currency || "");
+      tip.textContent = `${dt} · ${valStr}`;
+      tip.classList.remove("hidden");
+    });
+    svg.addEventListener("mouseleave", () => {
+      guide.style.display = "none"; dot.style.display = "none"; tip.classList.add("hidden");
+    });
+    return wrap;
+  }
+
+  function renderOverview() {
+    const frag = document.createDocumentFragment();
+    const s = state.summary || {};
+    const heroGrid = el("div", "hero-grid");
+
+    // Total Balance + Chart Card
+    const hero = el("section", "glass card");
+    const head = el("div", "card-head");
+    head.appendChild(el("span", "card-title", "Patrimônio Total (" + (s.currency || "BRL") + ")"));
+    const rbar = el("div", "range-bar");
+    RANGES.forEach((rg) => {
+      const b = el("button", "range-btn" + (state.range === rg ? " active" : ""), rg);
+      b.onclick = async () => {
+        state.range = rg;
+        state.chart = await req("/api/v1/chart?range=" + rg).catch(() => state.chart);
+        render();
+      };
+      rbar.appendChild(b);
+    });
+    head.appendChild(rbar);
+    hero.appendChild(head);
+    hero.appendChild(el("div", "hero-val", mask(s.total)));
+    const sub = el("div", "hero-sub");
+    sub.appendChild(badge((s.change24hPct || "—") + " (24h)", s.change24hDir));
+    sub.appendChild(el("span", s.change24hDir === "up" ? "up" : s.change24hDir === "down" ? "down" : "muted", mask(s.change24h)));
+    if (s.result) {
+      sub.appendChild(el("span", "muted", "· Resultado real:"));
+      sub.appendChild(badge(mask(s.result) + " (" + (s.resultPct || "—") + ")", s.resultDir));
+    }
+    hero.appendChild(sub);
+    hero.appendChild(buildChart(state.chart));
+    heroGrid.appendChild(hero);
+
+    // Quick Summary Side Card
+    const side = el("section", "glass card");
+    const sh = el("div", "card-head");
+    sh.appendChild(el("span", "card-title", "Resumo Executivo"));
+    side.appendChild(sh);
+    const sg = el("div", "stat-grid");
+    const stats = [
+      ["Total Investido", mask(s.invested || "—")],
+      ["Não Realizado", mask(s.unrealized || "—")],
+      ["Lucro Realizado", mask(s.realized || "—")],
+      ["Staking (Yield)", mask(s.stakingRewards || "—")],
+      ["Ativos", String(s.assets ?? 0)],
+      ["Carteiras", String(s.wallets ?? 0)],
+    ];
+    stats.forEach(([lbl, val]) => {
+      const box = el("div", "stat-box");
+      box.append(el("div", "lbl", lbl), el("div", "val", val));
+      sg.appendChild(box);
+    });
+    side.appendChild(sg);
+    heroGrid.appendChild(side);
+    frag.appendChild(heroGrid);
+
+    // Top Assets Preview
+    frag.appendChild(buildAssetsCard(8));
+    return frag;
+  }
+
+  function buildAssetsCard(limit) {
+    const card = el("section", "glass card");
+    const head = el("div", "card-head");
+    head.appendChild(el("span", "card-title", limit ? "Principais Ativos" : "Todos os Ativos"));
+    if (limit) {
+      const more = el("button", "btn btn-ghost sm", "Ver todos →");
+      more.onclick = () => switchView("assets");
+      head.appendChild(more);
+    }
+    card.appendChild(head);
+
+    const raw = (state.assets && state.assets.items) || [];
+    const q = state.search.trim().toLowerCase();
+    let list = q ? raw.filter((a) => a.symbol.toLowerCase().includes(q) || a.name.toLowerCase().includes(q) || (a.networks || []).some((n) => n.toLowerCase().includes(q))) : raw.slice();
+    list.sort((a, b) => {
+      const av = a[state.sortKey] ?? "";
+      const bv = b[state.sortKey] ?? "";
+      if (typeof av === "number" && typeof bv === "number") return state.sortAsc ? av - bv : bv - av;
+      return state.sortAsc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+    });
+    if (limit) list = list.slice(0, limit);
+
+    const wrap = el("div", "table-wrap");
+    const tbl = el("table");
+    const thead = el("thead");
+    const hr = el("tr");
+    const cols = [
+      ["symbol", "Ativo", false],
+      ["price", "Preço", true],
+      ["amount", "Saldo", true],
+      ["sort", "Valor", true],
+      ["change24h", "24h", true],
+      ["pnl", "P&L", true],
+      ["share", "Peso", true],
+    ];
+    cols.forEach(([k, lbl, isNum]) => {
+      const th = el("th", isNum ? "num" : "", lbl + (state.sortKey === k ? (state.sortAsc ? " ↑" : " ↓") : ""));
+      th.onclick = () => {
+        if (state.sortKey === k) state.sortAsc = !state.sortAsc;
+        else { state.sortKey = k; state.sortAsc = false; }
+        render();
+      };
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+
+    const tbody = el("tbody");
+    if (!list.length) {
+      const tr = el("tr");
+      const td = el("td", "muted", "Nenhum ativo encontrado.");
+      td.colSpan = 7;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    } else {
+      list.forEach((a) => {
+        const tr = el("tr", "clickable");
+        tr.onclick = () => openAssetDrawer(a.key);
+
+        const tdSym = el("td");
+        const sc = el("div", "sym-cell");
+        sc.appendChild(el("div", "sym-avatar", a.symbol.slice(0, 4)));
+        const info = el("div");
+        info.appendChild(el("div", "", a.symbol));
+        const sub = el("div", "muted", a.name);
+        sub.style.fontSize = "11.5px";
+        info.appendChild(sub);
+        sc.appendChild(info);
+        tdSym.appendChild(sc);
+
+        const tdPrice = el("td", "num", a.price);
+        const tdAmt = el("td", "num", mask(a.amount));
+        const tdVal = el("td", "num", mask(a.value));
+        const tdChg = el("td", "num");
+        tdChg.appendChild(badge(a.change24h, a.change24hDir));
+        const tdPnl = el("td", "num");
+        tdPnl.appendChild(el("span", a.pnlDir === "up" ? "up" : a.pnlDir === "down" ? "down" : "muted", mask(a.pnl)));
+        const tdShare = el("td", "num muted", a.share);
+
+        tr.append(tdSym, tdPrice, tdAmt, tdVal, tdChg, tdPnl, tdShare);
+        tbody.appendChild(tr);
+      });
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    card.appendChild(wrap);
+    return card;
+  }
+
+  function renderPnl() {
+    const frag = document.createDocumentFragment();
+    const p = state.pnl || {};
+    const kpis = el("div", "kpi-grid");
+    const items = [
+      ["Resultado Real", p.real ? mask(p.real.result) : mask(p.total), p.real ? p.real.resultPct : p.totalPct],
+      ["Investido (Líquido)", p.real ? mask(p.real.invested) : mask(p.openCost), "Base de custo"],
+      ["Não Realizado", mask(p.unrealized), "Posições abertas"],
+      ["Realizado + Staking", mask(p.realized), "Yield: " + mask(p.staking)],
+    ];
+    items.forEach(([t, v, sub]) => {
+      const c = el("div", "glass card");
+      c.append(el("div", "card-title", t), el("div", "kpi-val", v), el("div", "kpi-sub", sub || ""));
+      kpis.appendChild(c);
+    });
+    frag.appendChild(kpis);
+
+    const card = el("section", "glass card");
+    const head = el("div", "card-head");
+    head.appendChild(el("span", "card-title", "Desempenho por Ativo"));
+    card.appendChild(head);
+    const wrap = el("div", "table-wrap");
+    const tbl = el("table");
+    const thead = el("thead");
+    const hr = el("tr");
+    ["Ativo", "Valor Atual", "Custo Aberto", "Preço Médio", "P&L Total"].forEach((h, idx) => {
+      hr.appendChild(el("th", idx > 0 ? "num" : "", h));
+    });
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+    const tbody = el("tbody");
+    ((p && p.items) || []).forEach((it) => {
+      const tr = el("tr", "clickable");
+      tr.onclick = () => openAssetDrawer(it.key);
+      tr.append(
+        el("td", "", it.symbol + " · " + it.name),
+        el("td", "num", mask(it.value)),
+        el("td", "num muted", mask(it.cost)),
+        el("td", "num muted", it.avgCost || "—"),
+        el("td", "num " + (it.pnlDir === "up" ? "up" : it.pnlDir === "down" ? "down" : ""), mask(it.pnl) + " (" + it.pnlPct + ")")
+      );
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    card.appendChild(wrap);
+    frag.appendChild(card);
+    return frag;
+  }
+
+  function renderWallets() {
+    const card = el("section", "glass card");
+    const head = el("div", "card-head");
+    head.appendChild(el("span", "card-title", "Carteiras Monitoradas"));
+    card.appendChild(head);
+    const items = (state.wallets && state.wallets.items) || [];
+    const wrap = el("div", "table-wrap");
+    const tbl = el("table");
+    const hr = el("tr");
+    ["Carteira", "Tipo / Endereço", "Redes", "Saldo", "P&L", "Status"].forEach((h, i) => {
+      hr.appendChild(el("th", (i === 3 || i === 4) ? "num" : "", h));
+    });
+    const thead = el("thead"); thead.appendChild(hr); tbl.appendChild(thead);
+    const tbody = el("tbody");
+    items.forEach((w) => {
+      const tr = el("tr");
+      const tdNets = el("td");
+      const cr = el("div", "chip-row");
+      (w.networks || []).forEach((n) => cr.appendChild(el("span", "chip", n)));
+      tdNets.appendChild(cr);
+      const tdSt = el("td");
+      tdSt.appendChild(badge(w.error ? "Erro" : "OK", w.error ? "down" : "up"));
+      tr.append(
+        el("td", "", w.name),
+        el("td", "muted", w.kind + " · " + w.address),
+        tdNets,
+        el("td", "num", mask(w.value)),
+        el("td", "num " + (w.pnlDir === "up" ? "up" : w.pnlDir === "down" ? "down" : ""), mask(w.pnl)),
+        tdSt
+      );
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    card.appendChild(wrap);
+    return card;
   }
 
   function renderAllocation() {
-    const list = $('allocList'); clear(list);
-    const rows = (S.allocation && S.allocation[S.alloc]) || [];
-    if (!rows.length) { empty(list, 'Sem dados de alocação ainda.'); return; }
-    for (const s of rows) {
-      const it = el('div', 'item'); const g = el('div', 'grow');
-      const top = el('div', 'row'); top.appendChild(el('div', 't1', s.label)); top.appendChild(el('div', 'num right t1', (s.share * 100).toFixed(1).replace('.', ',') + '%'));
-      g.appendChild(top); const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = Math.max(0.5, s.share * 100).toFixed(2) + '%'; bar.appendChild(fill); g.appendChild(bar);
-      g.appendChild(el('div', 't2', s.value)); it.appendChild(g); list.appendChild(it);
+    const card = el("section", "glass card");
+    const head = el("div", "card-head");
+    head.appendChild(el("span", "card-title", "Distribuição do Portfólio"));
+    const tabs = el("div", "range-bar");
+    [["byAsset", "Por ativo"], ["byNetwork", "Por rede"], ["byWallet", "Por carteira"]].forEach(([m, lbl]) => {
+      const b = el("button", "range-btn" + (state.allocMode === m ? " active" : ""), lbl);
+      b.onclick = () => { state.allocMode = m; render(); };
+      tabs.appendChild(b);
+    });
+    head.appendChild(tabs);
+    card.appendChild(head);
+
+    const list = (state.allocation && state.allocation[state.allocMode]) || [];
+    const wrap = el("div", "alloc-wrap");
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 180 180");
+    svg.setAttribute("width", "200");
+    svg.setAttribute("height", "200");
+
+    const R = 68, C = 2 * Math.PI * R;
+    let offset = 0;
+    list.forEach((s, idx) => {
+      const frac = Math.max(0, Math.min(1, s.share || 0));
+      const len = frac * C;
+      const circ = document.createElementNS(ns, "circle");
+      circ.setAttribute("cx", "90"); circ.setAttribute("cy", "90"); circ.setAttribute("r", String(R));
+      circ.setAttribute("fill", "none");
+      circ.setAttribute("stroke", PALETTE[idx % PALETTE.length]);
+      circ.setAttribute("stroke-width", "22");
+      circ.setAttribute("stroke-dasharray", `${len.toFixed(2)} ${(C - len).toFixed(2)}`);
+      circ.setAttribute("stroke-dashoffset", String(-offset));
+      circ.setAttribute("transform", "rotate(-90 90 90)");
+      svg.appendChild(circ);
+      offset += len;
+    });
+
+    const legend = el("div", "alloc-legend");
+    list.forEach((s, idx) => {
+      const row = el("div", "alloc-row");
+      const sw = el("span", "swatch");
+      sw.style.background = PALETTE[idx % PALETTE.length];
+      row.append(sw, el("span", "", s.label), el("span", "muted", (s.share * 100).toFixed(1) + "%"), el("span", "", mask(s.value)));
+      legend.appendChild(row);
+    });
+
+    wrap.append(svg, legend);
+    card.appendChild(wrap);
+    return card;
+  }
+
+  function renderStaking() {
+    const card = el("section", "glass card");
+    const head = el("div", "card-head");
+    head.appendChild(el("span", "card-title", "Staking Solana"));
+    head.appendChild(badge("Rendimento: " + mask((state.staking && state.staking.total) || "—"), "up"));
+    card.appendChild(head);
+
+    const items = (state.staking && state.staking.items) || [];
+    const wrap = el("div", "table-wrap");
+    const tbl = el("table");
+    const hr = el("tr");
+    ["Conta", "Principal", "Recompensas", "Valor", "APR", "Épocas"].forEach((h, i) => {
+      hr.appendChild(el("th", i >= 1 ? "num" : "", h));
+    });
+    const thead = el("thead"); thead.appendChild(hr); tbl.appendChild(thead);
+    const tbody = el("tbody");
+    if (!items.length) {
+      const tr = el("tr"); const td = el("td", "muted", "Nenhuma conta de staking encontrada."); td.colSpan = 6; tr.appendChild(td); tbody.appendChild(tr);
+    } else {
+      items.forEach((st) => {
+        const tr = el("tr");
+        tr.append(
+          el("td", "", st.account),
+          el("td", "num", mask(st.principal)),
+          el("td", "num up", mask(st.rewards)),
+          el("td", "num", mask(st.rewardsValue)),
+          el("td", "num", st.apr),
+          el("td", "num muted", String(st.epochs))
+        );
+        tbody.appendChild(tr);
+      });
     }
-  }
-
-  async function loadStaking() {
-    const list = $('stakeList'); skeleton(list, 2);
-    let j; try { j = await api('staking'); } catch (e) { empty(list, 'Não foi possível ler o staking agora.'); return; }
-    $('stakeTotal').textContent = j.total; clear(list);
-    if (!j.items.length) { empty(list, 'Nenhuma conta de stake encontrada nas suas carteiras.'); return; }
-    for (const s of j.items) {
-      const it = el('div', 'item'); it.appendChild(el('div', 'badge', 'SOL'));
-      const g = el('div', 'grow'); g.appendChild(el('div', 't1', s.principal)); g.appendChild(el('div', 't2', 'Conta ' + s.account + (s.complete ? '' : ' · leitura parcial'))); it.appendChild(g);
-      const r = el('div', 'num'); r.appendChild(el('div', 't1 up', '+' + s.rewards)); r.appendChild(el('div', 't2', s.rewardsValue + ' · APR ' + s.apr)); it.appendChild(r);
-      list.appendChild(it);
-    }
-  }
-
-  let actSeq = 0;
-  async function loadActivity(reset) {
-    const list = $('actList'); const seq = ++actSeq;
-    if (reset) { S.act = { offset: 0, items: [], total: 0 }; skeleton(list, 5); }
-    const q = 'activity?limit=50&offset=' + S.act.offset + '&q=' + encodeURIComponent($('actQ').value.trim()) + '&kind=' + encodeURIComponent($('actKind').value);
-    let j; try { j = await api(q); } catch (e) { if (reset) empty(list, 'Não foi possível ler a atividade agora.'); return; }
-    if (seq !== actSeq) return;
-    S.act.items = S.act.items.concat(j.items); S.act.total = j.total; S.act.offset = S.act.items.length;
-    renderActivity();
-  }
-
-  function dayLabel(t) {
-    if (!t) return 'Sem data';
-    const d = new Date(t); const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1);
-    if (d.toDateString() === today.toDateString()) return 'Hoje'; if (d.toDateString() === y.toDateString()) return 'Ontem';
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+    tbl.appendChild(tbody); wrap.appendChild(tbl); card.appendChild(wrap);
+    return card;
   }
 
   function renderActivity() {
-    const list = $('actList'); clear(list);
-    if (!S.act.items.length) { empty(list, ($('actQ').value || $('actKind').value) ? 'Nada encontrado com esses filtros.' : 'Nenhum movimento lido ainda. Abra a Atividade no app para ler o histórico.'); $('actMore').hidden = true; return; }
-    let last = null;
-    for (const a of S.act.items) {
-      const dl = dayLabel(a.time); if (dl !== last) { list.appendChild(el('div', 'day', dl)); last = dl; }
-      const it = el('div', 'item'); it.appendChild(el('div', 'badge', a.symbol.slice(0, 3)));
-      const g = el('div', 'grow'); g.appendChild(el('div', 't1', a.label + (a.failed ? ' · falhou' : '')));
-      g.appendChild(el('div', 't2', [a.network, a.wallet, a.time ? new Date(a.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''].filter(Boolean).join(' · ')));
-      it.appendChild(g);
-      const cls = a.kind === 'IN' || a.kind === 'REWARD' ? 'up' : a.kind === 'OUT' ? 'down' : '';
-      it.appendChild(el('div', 'num t1 ' + cls, a.amount + ' ' + a.symbol)); list.appendChild(it);
+    const card = el("section", "glass card");
+    const head = el("div", "card-head");
+    head.appendChild(el("span", "card-title", "Histórico de Atividade"));
+    const filters = el("div", "range-bar");
+    [["", "Tudo"], ["TRANSFER", "Transferências"], ["SWAP", "Swaps"], ["STAKE", "Staking"]].forEach(([k, lbl]) => {
+      const b = el("button", "range-btn" + (state.actKind === k ? " active" : ""), lbl);
+      b.onclick = () => { state.actKind = k; refreshAll(true); };
+      filters.appendChild(b);
+    });
+    head.appendChild(filters);
+    card.appendChild(head);
+
+    const items = (state.activity && state.activity.items) || [];
+    const wrap = el("div", "table-wrap");
+    const tbl = el("table");
+    const hr = el("tr");
+    ["Tipo", "Ativo", "Quantidade", "Rede", "Carteira", "Data"].forEach((h, i) => {
+      hr.appendChild(el("th", i === 2 ? "num" : "", h));
+    });
+    const thead = el("thead"); thead.appendChild(hr); tbl.appendChild(thead);
+    const tbody = el("tbody");
+    items.forEach((tx) => {
+      const tr = el("tr");
+      const dt = tx.time ? new Date(tx.time).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+      tr.append(
+        el("td", "", tx.label),
+        el("td", "", tx.symbol),
+        el("td", "num", mask(tx.amount)),
+        el("td", "muted", tx.network),
+        el("td", "muted", tx.wallet),
+        el("td", "muted", dt)
+      );
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody); wrap.appendChild(tbl); card.appendChild(wrap);
+    return card;
+  }
+
+  async function openAssetDrawer(key) {
+    try {
+      const d = await req("/api/v1/asset?id=" + encodeURIComponent(key));
+      $("drawerSym").textContent = d.symbol;
+      $("drawerName").textContent = d.name;
+      const body = $("drawerBody");
+      body.textContent = "";
+
+      const sg = el("div", "stat-grid");
+      [
+        ["Valor", mask(d.value)],
+        ["Saldo", mask(d.amount)],
+        ["Preço", d.price],
+        ["Variação 24h", d.change24h],
+        ["P&L Total", mask(d.pnl) + " (" + d.pnlPct + ")"],
+        ["Custo Aberto", mask(d.cost)],
+        ["Preço Médio", d.avgCost || "—"],
+      ].forEach(([l, v]) => {
+        const b = el("div", "stat-box");
+        b.append(el("div", "lbl", l), el("div", "val", v));
+        sg.appendChild(b);
+      });
+      body.appendChild(sg);
+
+      const nets = el("div", "chip-row");
+      (d.networks || []).forEach((n) => nets.appendChild(el("span", "chip", n)));
+      body.appendChild(nets);
+
+      if (d.activity && d.activity.length) {
+        body.appendChild(el("div", "card-title", "Atividade Recente"));
+        d.activity.forEach((tx) => {
+          const r = el("div", "stat-box");
+          r.append(el("div", "val", mask(tx.amount) + " " + d.symbol), el("div", "lbl", tx.network + " · " + tx.wallet));
+          body.appendChild(r);
+        });
+      }
+      $("drawerBackdrop").classList.remove("hidden");
+      $("drawer").classList.remove("hidden");
+    } catch (_) {
+      showToast("Não foi possível carregar os detalhes do ativo.");
     }
-    $('actMore').hidden = S.act.items.length >= S.act.total;
   }
 
-  // ---------- eventos ----------
-  function wire() {
-    $('pairForm').addEventListener('submit', (e) => { e.preventDefault(); const c = $('code').value.replace(/[^0-9a-z]/gi, ''); if (c.length >= 6) pair(c); else say('Digite o código de 8 caracteres.', 'err'); });
-    $('ranges').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.range = b.dataset.r; for (const x of $('ranges').children) x.classList.toggle('on', x === b); loadChart(); });
-    $('tabs').addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.t;
-      for (const x of $('tabs').children) x.classList.toggle('on', x === b);
-      for (const t of ['assets', 'allocation', 'staking', 'activity']) $('t-' + t).hidden = t !== S.tab;
-      loadTab();
-    });
-    $('allocSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.alloc = b.dataset.a; for (const x of $('allocSeg').children) x.classList.toggle('on', x === b); renderAllocation(); });
-    $('assetQ').addEventListener('input', renderAssets); $('assetSort').addEventListener('change', renderAssets);
-    let deb = null; $('actQ').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(() => loadActivity(true), 300); });
-    $('actKind').addEventListener('change', () => loadActivity(true));
-    $('actMore').addEventListener('click', () => loadActivity(false));
-    $('logout').addEventListener('click', async () => {
-      try { await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (e) { }
-      showPair(); say('Você saiu. Para voltar, gere um novo código no celular.');
-    });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) loadLive(); });
+  function closeDrawer() {
+    $("drawerBackdrop").classList.add("hidden");
+    $("drawer").classList.add("hidden");
   }
 
-  function boot() {
-    wire();
-    const m = /[#&]p=([0-9A-Za-z]{6,12})/.exec(location.hash || '');
-    if (m) { history.replaceState(null, '', location.pathname); $('code').value = m[1]; }
-    fetch('/api/v1/session', { headers: H, credentials: 'same-origin', cache: 'no-store' }).then((r) => {
-      if (r.ok) start(); else { showPair(); if (m) pair(m[1]); }
-    }).catch(() => { showPair('Sem conexão com o celular.'); });
+  function exportCsv() {
+    const rows = (state.assets && state.assets.items) || [];
+    if (!rows.length) return showToast("Sem dados para exportar.");
+    const lines = ["Simbolo,Nome,Saldo,Preco,Valor,24h,PnL,Peso"];
+    rows.forEach((a) => {
+      const esc = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      lines.push([a.symbol, a.name, mask(a.amount), a.price, mask(a.value), a.change24h, mask(a.pnl), a.share].map(esc).join(","));
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "coinportracker-ativos.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("CSV exportado.");
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  function switchView(v) {
+    state.view = v;
+    $("viewTitle").textContent = VIEW_TITLES[v] || "Painel";
+    document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+    render();
+    refreshAll(false);
+  }
+
+  function render() {
+    const root = $("content");
+    root.textContent = "";
+    if (state.view === "overview") root.appendChild(renderOverview());
+    else if (state.view === "assets") root.appendChild(buildAssetsCard(0));
+    else if (state.view === "pnl") root.appendChild(renderPnl());
+    else if (state.view === "wallets") root.appendChild(renderWallets());
+    else if (state.view === "allocation") root.appendChild(renderAllocation());
+    else if (state.view === "staking") root.appendChild(renderStaking());
+    else if (state.view === "activity") root.appendChild(renderActivity());
+  }
+
+  // Event bindings
+  $("pairForm").addEventListener("submit", handlePair);
+  $("logoutBtn").addEventListener("click", async () => {
+    await fetch("/auth/logout", { method: "POST", headers: { "X-Requested-With": "cpt" }, credentials: "same-origin" }).catch(() => {});
+    enterGate("Sessão encerrada.");
+  });
+  $("hideBtn").addEventListener("click", () => {
+    state.localHide = !state.localHide;
+    localStorage.setItem("cpt_hide", state.localHide ? "1" : "0");
+    $("hideBtn").textContent = state.localHide ? "Mostrar" : "Ocultar";
+    render();
+  });
+  $("exportBtn").addEventListener("click", exportCsv);
+  $("syncBtn").addEventListener("click", () => refreshAll(true));
+  $("retryBtn").addEventListener("click", () => refreshAll(true));
+  $("searchInput").addEventListener("input", (e) => {
+    state.search = e.target.value;
+    if (state.view === "activity") refreshAll(false); else render();
+  });
+  $("drawerClose").addEventListener("click", closeDrawer);
+  $("drawerBackdrop").addEventListener("click", closeDrawer);
+  document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+  document.querySelectorAll(".theme-chip").forEach((b) => b.addEventListener("click", () => {
+    state.theme = b.dataset.theme;
+    localStorage.setItem("cpt_theme", state.theme);
+    applyTheme(state.theme);
+  }));
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") {
+      if (e.key === "Escape") e.target.blur();
+      return;
+    }
+    const views = ["overview", "assets", "pnl", "wallets", "allocation", "staking", "activity"];
+    if (e.key >= "1" && e.key <= "7") switchView(views[Number(e.key) - 1]);
+    else if (e.key === "/") { e.preventDefault(); $("searchInput").focus(); }
+    else if (e.key.toLowerCase() === "r") refreshAll(true);
+    else if (e.key.toLowerCase() === "h") $("hideBtn").click();
+    else if (e.key === "Escape") closeDrawer();
+  });
+
+  // Boot
+  (async function boot() {
+    $("hideBtn").textContent = state.localHide ? "Mostrar" : "Ocultar";
+    try {
+      await req("/api/v1/summary").then((d) => { state.summary = d; });
+      enterShell();
+      await refreshAll(true);
+    } catch (_) {
+      enterGate();
+    }
+  })();
 })();

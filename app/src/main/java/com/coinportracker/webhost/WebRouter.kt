@@ -19,7 +19,7 @@ class WebRouter(
     private val onPending: () -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    private val general = RateLimiter(120, 60, clock)
+    private val general = RateLimiter(360, 120, clock)
     private val authLimit = RateLimiter(10, 10, clock)
     @Volatile var secureCookie = false
 
@@ -33,7 +33,7 @@ class WebRouter(
             "/app.js" to ("app.js" to "text/javascript; charset=utf-8"), "/app.css" to ("app.css" to "text/css; charset=utf-8"),
             "/icon.svg" to ("icon.svg" to "image/svg+xml"),
         )
-        val API = setOf("summary", "assets", "allocation", "staking", "activity", "chart")
+        val API = setOf("summary", "assets", "allocation", "staking", "activity", "chart", "wallets", "pnl", "meta", "asset")
     }
 
     fun handle(req: HttpRequest, ip: String, preview: Boolean = false): HttpResponse = secure(route(req, ip, preview))

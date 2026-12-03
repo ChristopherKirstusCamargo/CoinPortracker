@@ -1,6 +1,6 @@
-# Web Host — painel no navegador (6.0)
+# Web Host — Terminal Web no navegador (v11.0)
 
-O Web Host mostra o portfólio do CoinPortracker no navegador de um computador, tablet ou outro celular **da mesma rede Wi-Fi**. Quem serve o painel é o próprio celular, sem nuvem, sem conta, sem túnel e sem serviço pago. O painel é **somente leitura**: todos os controles ficam no app.
+O Web Host mostra o portfólio completo do CoinPortracker no navegador de um computador, tablet ou outro celular **da mesma rede Wi-Fi**. Quem serve o painel é o próprio celular, sem nuvem, sem conta, sem túnel e sem serviço pago. O painel é **somente leitura**: todos os controles ficam no app.
 
 ## Passo a passo
 1. Conecte o celular e o computador à mesma rede Wi-Fi (ou ligue o roteador do celular e conecte o computador a ele).
@@ -14,26 +14,33 @@ O Web Host mostra o portfólio do CoinPortracker no navegador de um computador, 
 
 Para trocar de computador, gere um novo código. Para tirar o acesso de alguém, use **Desconectar**, **Bloquear IP** ou **Encerrar todas as sessões**.
 
-## O que o painel mostra
-- Patrimônio, variação 24 h, investido, resultado real, realizado e não realizado.
-- Gráfico do patrimônio (1D, 1S, 1M, 1A, Tudo), o mesmo do app.
-- Ativos com busca e ordenação (valor, 24 h, resultado, nome).
-- Alocação por ativo, rede e carteira.
-- Staking de SOL (principal, recompensas, APR).
-- Atividade com busca, filtro por tipo e paginação.
+## O que o painel mostra (7 visualizações)
+- **Visão Geral:** patrimônio, variação 24 h, resultado real, resumo executivo, gráfico cúbico interativo com tooltip (1D, 1S, 1M, 1A, Tudo) e principais ativos.
+- **Ativos:** tabela ordenável com busca e gaveta lateral de detalhes (`/api/v1/asset`) com preço médio, custo aberto e atividade do ativo.
+- **Lucro & Prejuízo:** KPIs de resultado real, não realizado, realizado e staking, além de tabela por ativo (`/api/v1/pnl`).
+- **Carteiras:** saldos, redes, P&L e status de sincronização por carteira (`/api/v1/wallets`).
+- **Alocação:** rosca SVG interativa por ativo, rede e carteira (`/api/v1/allocation`).
+- **Staking:** contas de staking SOL, principal, recompensas e APR (`/api/v1/staking`).
+- **Atividade:** histórico com busca e filtro por tipo (`/api/v1/activity`).
+- **Recursos extras:** exportação CSV, 3 temas (`Obsidian`, `Midnight`, `Aurora`), atalhos de teclado (`1–7`, `/`, `R`, `H`, `Esc`), máscara local de privacidade e configuração em tempo real via `/api/v1/meta`.
 
-Com **Ocultar saldos** ligado no app, o navegador mostra `••••••` em todos os valores e o gráfico só com a forma.
+Com **Ocultar valores** ligado no app (ou no painel), todo valor sai mascarado e o gráfico só exibe a forma normalizada.
 
 ## Ajustes (no app)
 | Ajuste | Padrão | Efeito |
 |---|---|---|
+| Manter conexão ativa | ligado | `PARTIAL_WAKE_LOCK` + `WifiLock` para não cair com a tela desligada |
+| Velocidade de atualização | 5 s | intervalo entre atualizações (2 s, 5 s, 10 s ou 30 s) |
+| Tema do terminal web | Obsidian | `Obsidian`, `Midnight` ou `Aurora` |
+| Ocultar valores no PC | desligado | mascara saldos ao abrir o terminal |
+| Exibir Carteiras / Atividade | ligado | controla a visibilidade das abas no navegador |
 | Aprovar cada novo aparelho | ligado | além do código, você confirma no celular |
 | Sessão dura | 1 dia | 1 h, 8 h, 1 dia ou 7 dias |
 | Prender a sessão ao IP | ligado | se o computador mudar de IP, precisa parear de novo |
 | Desligar sozinho sem acessos | 1 h | nunca, 15 min, 1 h ou 4 h |
 | Nome coinportracker.local | ligado | anúncio mDNS na rede local |
 | Permitir Tailscale | desligado | aceita acesso pela sua rede Tailscale |
-| Porta | 8787 | entre 1024 e 65535 (com o painel parado) |
+| Porta | 8787 | 8787, 8080 ou 9090 |
 
 ## Segurança
 - **Só a rede local:** o servidor só atende conexões que chegam por Wi-Fi, roteador do celular ou cabo/USB, vindas de endereços privados. Dados móveis e VPNs comuns são recusados.
@@ -51,7 +58,7 @@ Para acessar fora de casa, ou para ter tráfego cifrado:
 O tráfego vai cifrado pelo WireGuard do Tailscale. O CoinPortracker não usa túneis públicos nem serviços pagos.
 
 ## Consumo
-O servidor usa no máximo 4 threads e atende até 16 conexões. O gráfico fica em cache por 30 segundos. Sem acessos, o painel desliga sozinho no tempo escolhido. Ele nunca liga por conta própria e não volta sozinho se o sistema encerrar o app.
+O servidor atende até 48 conexões simultâneas (16 por IP, timeout de 20 s, resposta `503` se lotado), mantém sincronização leve em segundo plano enquanto ligado e armazena o gráfico em cache por 30 segundos (por período, moeda e modo privacidade). Sem acessos, o painel desliga sozinho no tempo escolhido.
 
 ## Limites
 - O nome `coinportracker.local` depende de a rede deixar passar multicast. Se não abrir, use o IP.

@@ -73,7 +73,7 @@ object WebHostController {
     @Volatile private var lastAccess = 0L
     private var authRef: WebAuth? = null
     private var routerRef: WebRouter? = null
-    private val chartCache = ConcurrentHashMap<ChartRange, Pair<Long, ChartData?>>()
+    private val chartCache = ConcurrentHashMap<Triple<ChartRange, com.coinportracker.domain.Currency, Boolean>, Pair<Long, ChartData?>>()
     /** Avisado quando chega um pedido de pareamento (o serviço mostra a notificação com Aprovar/Recusar). */
     @Volatile var onPendingChanged: (() -> Unit)? = null
 
@@ -111,13 +111,25 @@ object WebHostController {
                     "assets" -> WebSnapshot.assets(h)
                     "allocation" -> WebSnapshot.allocation(h)
                     "staking" -> WebSnapshot.staking(h)
+                    "wallets" -> WebSnapshot.wallets(h)
+                    "pnl" -> {
+                        val key = Triple(ChartRange.ALL, h.currency, h.hide)
+                        val now = System.currentTimeMillis()
+                        val cached = chartCache[key]?.takeIf { now - it.first < 30_000 }?.second
+                        val d = cached ?: runCatching { c.history.chart(ChartRange.ALL, h, emptyList(), c.portfolio.state.value.assets) }.getOrNull()
+                            ?.let { ChartData(ChartRange.ALL, it.points, it.result, it.source, h.currency) }.also { chartCache[key] = now to it }
+                        WebSnapshot.pnl(h, d?.result)
+                    }
+                    "asset" -> WebSnapshot.asset(h, q["id"] ?: q["symbol"] ?: "", c.db.chain().recentActivity(600))
+                    "meta" -> WebSnapshot.meta(prefs, _state.value)
                     "activity" -> WebSnapshot.activity(h, c.db.chain().recentActivity(600), runCatching { c.history.stakeSignatures.first() }.getOrDefault(emptySet()), q)
                     "chart" -> {
                         val r = WebSnapshot.range(q)
+                        val key = Triple(r, h.currency, h.hide)
                         val now = System.currentTimeMillis()
-                        val cached = chartCache[r]?.takeIf { now - it.first < 30_000 }?.second
+                        val cached = chartCache[key]?.takeIf { now - it.first < 30_000 }?.second
                         val d = cached ?: runCatching { c.history.chart(r, h, emptyList(), c.portfolio.state.value.assets) }.getOrNull()
-                            ?.let { ChartData(r, it.points, it.result, it.source) }.also { chartCache[r] = now to it }
+                            ?.let { ChartData(r, it.points, it.result, it.source, h.currency) }.also { chartCache[key] = now to it }
                         WebSnapshot.chart(h, r, d)
                     }
                     else -> null
@@ -156,6 +168,21 @@ object WebHostController {
         watchNetwork(app)
         if (prefs.mdns) startMdns(app)
         jobs += scope.launch {
+            var lastBalSync = 0L
+            while (isActive && server != null) {
+                val low = runCatching { c.settings.current().lowPower }.getOrDefault(false)
+                if (!low) {
+                    val now = System.currentTimeMillis()
+                    runCatching { c.chain.refreshPrices(fast = true) }
+                    if (now - lastBalSync >= 30_000L) {
+                        lastBalSync = now
+                        runCatching { c.chain.syncAll(withHistory = false, quick = true, silent = true) }
+                    }
+                }
+                delay(prefs.refreshSec.coerceIn(2, 30) * 1000L)
+            }
+        }
+        jobs += scope.launch {
             while (isActive) {
                 delay(15_000)
                 refresh(app)
@@ -184,9 +211,20 @@ object WebHostController {
     fun block(ctx: Context, ip: String) { auth(ctx).block(ip); refresh(ctx) }
     fun unblock(ctx: Context, ip: String) { auth(ctx).unblock(ip); refresh(ctx) }
 
-    /** Aplica na hora as preferências de sessão (porta, mDNS e Tailscale valem ao ligar de novo). */
+    /** Aplica na hora as preferências de sessão e painel (porta, mDNS e Tailscale valem ao ligar de novo). */
     fun applyPrefs(ctx: Context, p: WebHostPrefs) {
-        prefs = prefs.copy(sessionHours = p.sessionHours, requireApproval = p.requireApproval, bindToIp = p.bindToIp, autoStopMin = p.autoStopMin)
+        prefs = prefs.copy(
+            sessionHours = p.sessionHours,
+            requireApproval = p.requireApproval,
+            bindToIp = p.bindToIp,
+            autoStopMin = p.autoStopMin,
+            refreshSec = p.refreshSec,
+            keepAwake = p.keepAwake,
+            webHideValues = p.webHideValues,
+            showActivity = p.showActivity,
+            showWallets = p.showWallets,
+            webTheme = p.webTheme,
+        )
         auth(ctx).apply { sessionHours = p.sessionHours; requireApproval = p.requireApproval; bindToIp = p.bindToIp }
     }
 

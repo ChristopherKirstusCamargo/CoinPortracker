@@ -6,8 +6,10 @@ import com.coinportracker.data.ActivityKind
 import com.coinportracker.data.ChartRange
 import com.coinportracker.data.HubState
 import com.coinportracker.database.ChainActivityEntity
+import com.coinportracker.history.HistoryResult
 import com.coinportracker.onchain.Network
 import com.coinportracker.onchain.PricePoint
+import com.coinportracker.settings.WebHostPrefs
 import com.coinportracker.ui.ChartData
 import com.coinportracker.ui.screens.chartPoints
 import com.coinportracker.ui.screens.money
@@ -62,6 +64,8 @@ object WebSnapshot {
                 append(",\"share\":").append(s(total?.let { pctOf(a.valueUsd / it * 100).removePrefix("+") } ?: "—"))
                 append(",\"change24h\":").append(s(pctOf(a.change24h))).append(",\"change24hDir\":").append(up(upOf(a.change24h)))
                 append(",\"pnl\":").append(s(r?.pnl?.let { h.signed(it) } ?: "—")).append(",\"pnlPct\":").append(s(r?.pnlPct?.let { Fmt.pct(it) } ?: "—")).append(",\"pnlDir\":").append(up(upOf(r?.pnl)))
+                append(",\"avgCost\":").append(s(r?.avgCost?.let { h.price(it.toDouble()) } ?: "—"))
+                append(",\"cost\":").append(s(r?.cost?.let { h.money(it.toDouble()) } ?: "—"))
                 append(",\"networks\":").append(arr(a.networks.map { s(it.label) })).append(",\"staking\":").append(a.staking).append(",\"manual\":").append(a.manual).append('}')
             }
         }
@@ -124,5 +128,97 @@ object WebSnapshot {
         }
         return "{\"range\":${s(range.name)},\"label\":${s(range.label)},\"normalized\":${h.hide},\"currency\":${s(h.currency.name)}," +
             "\"start\":${s(if (h.hide) null else h.money(pts.first().usd))},\"end\":${s(if (h.hide) null else h.money(pts.last().usd))},\"points\":${arr(out)}}"
+    }
+
+    fun wallets(h: HubState): String {
+        val total = h.agg.totalUsd.takeIf { it > 0 }
+        val items = h.wallets.sortedByDescending { it.valueUsd }.map { w ->
+            val pnlStr = w.pnlUsd?.let { h.signed(it) } ?: "—"
+            val share = total?.let { pctOf(w.valueUsd / it * 100).removePrefix("+") } ?: "—"
+            buildString {
+                append("{\"id\":").append(w.id).append(",\"name\":").append(s(w.name.take(48)))
+                append(",\"address\":").append(s(w.address?.let { walletAddressShort(it) } ?: "Manual"))
+                append(",\"kind\":").append(s(w.kind?.label ?: "Manual"))
+                append(",\"value\":").append(s(h.money(w.valueUsd))).append(",\"share\":").append(s(share))
+                append(",\"pnl\":").append(s(pnlStr)).append(",\"pnlDir\":").append(up(upOf(w.pnlUsd)))
+                append(",\"networks\":").append(arr(w.networks.map { s(it.label) }))
+                append(",\"lastSync\":").append(w.lastSyncAt ?: 0L)
+                append(",\"error\":").append(s(w.error?.take(120))).append(",\"watch\":").append(w.watch).append('}')
+            }
+        }
+        return "{\"hidden\":${h.hide},\"total\":${s(h.money(h.agg.totalUsd))},\"items\":${arr(items)}}"
+    }
+
+    fun pnl(h: HubState, history: HistoryResult? = null): String {
+        val real = h.realPnl(null)
+        val p = h.pnl
+        val items = h.agg.assets.mapNotNull { a ->
+            val r = h.pnl.assets[a.key] ?: return@mapNotNull null
+            buildString {
+                append("{\"key\":").append(s(a.key.take(80))).append(",\"symbol\":").append(s(a.symbol.take(16))).append(",\"name\":").append(s(a.name.take(48)))
+                append(",\"value\":").append(s(h.money(a.valueUsd)))
+                append(",\"cost\":").append(s(r.cost?.let { h.money(it.toDouble()) } ?: "—"))
+                append(",\"avgCost\":").append(s(r.avgCost?.let { h.price(it.toDouble()) } ?: "—"))
+                append(",\"pnl\":").append(s(r.pnl?.let { h.signed(it) } ?: "—")).append(",\"pnlPct\":").append(s(r.pnlPct?.let { Fmt.pct(it) } ?: "—")).append(",\"pnlDir\":").append(up(upOf(r.pnl)))
+                append(",\"sort\":").append(if (h.hide) 0.0 else (r.pnl?.abs()?.toDouble() ?: 0.0)).append('}')
+            }
+        }
+        return buildString {
+            append("{\"hidden\":${h.hide},\"currency\":${s(h.currency.name)}")
+            if (real != null) {
+                append(",\"real\":{\"invested\":").append(s(h.investedMoney(real.invested)))
+                append(",\"value\":").append(s(h.investedMoney(real.value)))
+                append(",\"result\":").append(s(h.investedMoney(real.result, signed = true)))
+                append(",\"resultPct\":").append(s(pctOf(real.resultPct)))
+                append(",\"resultDir\":").append(up(upOf(real.result)))
+                append(",\"income\":").append(s(h.investedMoney(real.income))).append('}')
+            }
+            append(",\"total\":").append(s(h.signed(p.total))).append(",\"totalPct\":").append(s(p.totalPct?.let { Fmt.pct(it) } ?: "—")).append(",\"totalDir\":").append(up(upOf(p.total)))
+            append(",\"unrealized\":").append(s(h.signed(p.unrealized))).append(",\"realized\":").append(s(h.signed(p.realized)))
+            append(",\"income\":").append(s(h.signed(p.income))).append(",\"openCost\":").append(s(h.money(p.openCost)))
+            append(",\"staking\":").append(s(h.money(h.stakingYieldUsd())))
+            append(",\"items\":").append(arr(items)).append('}')
+        }
+    }
+
+    fun asset(h: HubState, keyOrSym: String, rows: List<ChainActivityEntity>): String? {
+        val a = h.agg.assets.firstOrNull { it.key == keyOrSym }
+            ?: h.agg.assets.firstOrNull { it.symbol.equals(keyOrSym, ignoreCase = true) }
+            ?: return null
+        val r = h.pnl.assets[a.key]
+        val total = h.agg.totalUsd.takeIf { it > 0 }
+        val names = h.wallets.associate { it.id to it.name }
+        val matching = rows.filter { it.symbol.equals(a.symbol, ignoreCase = true) }.sortedByDescending { it.timestamp }.take(20).map { tx ->
+            val amt = tx.amount?.toBigDecimalOrNull()
+            val sign = when (tx.direction) { "IN" -> "+"; "OUT" -> "−"; else -> "" }
+            "{\"direction\":${s(tx.direction)},\"amount\":${s(if (amt == null) "—" else if (h.hide) Fmt.MASK else sign + Fmt.qty(amt.abs()))}," +
+                "\"network\":${s(Network.byName(tx.network)?.label ?: tx.network.take(24))},\"wallet\":${s(names[tx.walletId]?.take(40) ?: "")}," +
+                "\"time\":${tx.timestamp},\"failed\":${tx.failed}}"
+        }
+        return buildString {
+            append("{\"key\":").append(s(a.key.take(80))).append(",\"symbol\":").append(s(a.symbol.take(16))).append(",\"name\":").append(s(a.name.take(48)))
+            append(",\"amount\":").append(s(Fmt.qty(a.amount, h.hide))).append(",\"price\":").append(s(h.price(a.priceUsd)))
+            append(",\"value\":").append(s(h.money(a.valueUsd)))
+            append(",\"share\":").append(s(total?.let { pctOf(a.valueUsd / it * 100).removePrefix("+") } ?: "—"))
+            append(",\"change24h\":").append(s(pctOf(a.change24h))).append(",\"change24hDir\":").append(up(upOf(a.change24h)))
+            append(",\"pnl\":").append(s(r?.pnl?.let { h.signed(it) } ?: "—")).append(",\"pnlPct\":").append(s(r?.pnlPct?.let { Fmt.pct(it) } ?: "—")).append(",\"pnlDir\":").append(up(upOf(r?.pnl)))
+            append(",\"avgCost\":").append(s(r?.avgCost?.let { h.price(it.toDouble()) } ?: "—"))
+            append(",\"cost\":").append(s(r?.cost?.let { h.money(it.toDouble()) } ?: "—"))
+            append(",\"networks\":").append(arr(a.networks.map { s(it.label) })).append(",\"staking\":").append(a.staking).append(",\"manual\":").append(a.manual)
+            append(",\"activity\":").append(arr(matching)).append('}')
+        }
+    }
+
+    fun meta(p: WebHostPrefs, st: WebHostState): String = buildString {
+        append("{\"refreshSec\":").append(p.refreshSec)
+        append(",\"theme\":").append(s(p.webTheme))
+        append(",\"hideValues\":").append(p.webHideValues)
+        append(",\"showActivity\":").append(p.showActivity)
+        append(",\"showWallets\":").append(p.showWallets)
+        append(",\"keepAwake\":").append(p.keepAwake)
+        append(",\"port\":").append(st.port)
+        append(",\"mdns\":").append(st.mdns)
+        append(",\"startedAt\":").append(st.startedAt)
+        append(",\"devices\":").append(st.devices.size).append('}')
     }
 }

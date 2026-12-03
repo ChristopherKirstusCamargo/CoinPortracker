@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -98,23 +99,24 @@ internal fun <T> ChoiceRow(title: String?, options: List<T>, selected: T, label:
 
 /** Categoria de ajustes (cada bloco abre a própria tela). */
 enum class SettingsCat(val key: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    APPEARANCE("aparencia", "Aparência", Icons.Outlined.Palette),
-    ANIMATIONS("animacoes", "Animações", Icons.Outlined.Animation),
-    CURRENCY("moeda", "Moeda", Icons.Outlined.CurrencyExchange),
-    BANNER("banner", "Banner, GIF e vídeo", Icons.Outlined.Gif),
-    ROLL("rolagem", "Rolagem de banner", Icons.Outlined.Swipe),
-    WALLETS("carteiras", "Carteiras", Icons.Outlined.AccountBalanceWallet),
-    COST("portfolio", "Preço do portfólio", Icons.Outlined.Calculate),
-    REFRESH("atualizacao", "Atualização do saldo", Icons.Outlined.Sync),
-    SECURITY("seguranca", "Segurança e privacidade", Icons.Outlined.Lock),
-    PRIVACY("privacidade", "Privacidade", Icons.Outlined.Shield),
-    ALERTS("alertas", "Alertas", Icons.Outlined.Notifications),
-    GOALS("metas", "Metas", Icons.Outlined.Flag),
-    SHARE("compartilhar", "Compartilhar portfólio", Icons.Outlined.IosShare),
-    WEBHOST("webhost", "Web Host (navegador)", Icons.Outlined.Computer),
-    MORE("mais", "Mercado", Icons.Outlined.ShowChart),
-    ABOUT("sobre", "Sobre", Icons.Outlined.Info),
-    DEV("dev", "Avançado (Dev)", Icons.Outlined.Build),
+    APPEARANCE("aparencia", "Tema e animações", Icons.Rounded.Palette),
+    ANIMATIONS("animacoes", "Animações", Icons.Rounded.AutoAwesome),
+    CURRENCY("moeda", "Moeda principal", Icons.Rounded.CurrencyExchange),
+    BANNER("banner", "Banner, GIF e vídeo", Icons.Rounded.Panorama),
+    ROLL("rolagem", "Rolagem de banner", Icons.Rounded.Collections),
+    WALLETS("carteiras", "Carteiras", Icons.Rounded.AccountBalanceWallet),
+    COST("portfolio", "Preço do portfólio", Icons.Rounded.Calculate),
+    REFRESH("atualizacao", "Sincronização", Icons.Rounded.Sync),
+    SECURITY("seguranca", "Segurança e backup", Icons.Rounded.Shield),
+    PRIVACY("privacidade", "Privacidade", Icons.Rounded.Shield),
+    ALERTS("alertas", "Alertas de preço", Icons.Rounded.NotificationsActive),
+    GOALS("metas", "Metas", Icons.Rounded.Flag),
+    SHARE("compartilhar", "Compartilhar portfólio", Icons.Rounded.IosShare),
+    WEBHOST("webhost", "Web Host (PC)", Icons.Rounded.Computer),
+    NETWORK("rede", "Fontes e redes", Icons.Rounded.Hub),
+    MORE("mais", "Mercado", Icons.Rounded.ShowChart),
+    ABOUT("sobre", "Sobre", Icons.Rounded.Info),
+    DEV("dev", "Avançado", Icons.Rounded.Tune),
 }
 
 
@@ -122,20 +124,21 @@ enum class SettingsCat(val key: String, val title: String, val icon: androidx.co
 private fun summary(c: SettingsCat, h: com.coinportracker.data.HubState): String {
     val st = h.settings
     return when (c) {
-        SettingsCat.APPEARANCE -> "Tema ${st.theme.label.lowercase()}" + if (st.hideValues) " · saldos ocultos" else ""
+        SettingsCat.APPEARANCE -> if (st.lowPower) "Tema ${st.theme.label.lowercase()} · baixo consumo" else "Tema ${st.theme.label.lowercase()} · ${com.coinportracker.ui.screens.speedLabel(st.anim.speed)}"
         SettingsCat.ANIMATIONS -> if (st.lowPower) "Desligadas no modo de baixo consumo" else st.anim.number.label + " · " + com.coinportracker.ui.screens.speedLabel(st.anim.speed)
         SettingsCat.CURRENCY -> if (st.baseCurrency == Currency.BRL) "Real (R$)" else "Dólar (US$)"
         SettingsCat.BANNER -> if (!st.banner.enabled) "Desligado" else "Ligado · opacidade ${(st.banner.opacity * 100).toInt()}%" + (if (st.banner.hideOverlays) " · sem textos" else "") + if (st.upscaleMedia) " · HD" else ""
         SettingsCat.ROLL -> com.coinportracker.settings.RollRules.summary(st.roll)
         SettingsCat.WALLETS -> when (h.wallets.size) { 0 -> "Nenhuma carteira"; 1 -> "1 carteira"; else -> "${h.wallets.size} carteiras" }
         SettingsCat.COST -> st.invested?.let { com.coinportracker.core.Fmt.money(it, st.investedCurrency, st.hideValues) } ?: "Não informado"
-        SettingsCat.REFRESH -> (if (st.foregroundRefreshSec == 0) "Manual" else "A cada ${st.foregroundRefreshSec} s") + if (st.liveBalance) " · ao vivo" else ""
+        SettingsCat.REFRESH -> "Tempo real automático"
         SettingsCat.SECURITY -> listOfNotNull(if (st.biometricLock) "Bloqueio ligado" else "Bloqueio desligado", if (st.secureScreen) "tela protegida" else null, if (st.hideValues) "saldos ocultos" else null).joinToString(" · ")
         SettingsCat.PRIVACY -> if (st.secureScreen) "Tela protegida" else "Capturas permitidas"
         SettingsCat.ALERTS -> if (st.alertsEnabled) "Ligados" else "Desligados"
         SettingsCat.GOALS -> st.goal?.let { com.coinportracker.core.Fmt.money(it, st.goalCurrency, st.hideValues) } ?: "Nenhuma meta"
         SettingsCat.SHARE -> "Cartão da alocação"
-        SettingsCat.WEBHOST -> com.coinportracker.webhost.WebHostController.state.value.let { w -> if (w.running) "Ligado" + (w.primary?.let { " · ${it.ip}:${w.port}" } ?: "") else "Painel no navegador, só leitura" }
+        SettingsCat.WEBHOST -> com.coinportracker.webhost.WebHostController.state.value.let { w -> if (w.running) "Online" + (w.primary?.let { " · ${it.ip}:${w.port}" } ?: "") else "Painel completo no navegador" }
+        SettingsCat.NETWORK -> "RPCs, cotações, tokens e diagnóstico"
         SettingsCat.MORE -> "Top 100 e favoritos"
         SettingsCat.ABOUT -> "Versão ${BuildConfig.VERSION_NAME}"
         SettingsCat.DEV -> "Fontes, redes e diagnóstico"
@@ -143,30 +146,82 @@ private fun summary(c: SettingsCat, h: com.coinportracker.data.HubState): String
 }
 
 @Composable
-private fun SettingsTile(c: SettingsCat, sub: String, onClick: () -> Unit) {
-    CpCard(Modifier.padding(bottom = 8.dp), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(LocalExtra.current.cardHigh), contentAlignment = Alignment.Center) {
-                Icon(c.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+private fun SettingsGroupCard(
+    cats: List<SettingsCat>,
+    h: com.coinportracker.data.HubState,
+    onOpen: (SettingsCat) -> Unit,
+) {
+    val hostRunning = com.coinportracker.webhost.WebHostController.state.collectAsStateWithLifecycle().value.running
+    val extra = LocalExtra.current
+    CpCard(padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+        cats.forEachIndexed { idx, c ->
+            val badgeTint = when (c) {
+                SettingsCat.WALLETS, SettingsCat.COST, SettingsCat.CURRENCY -> MaterialTheme.colorScheme.primary
+                SettingsCat.GOALS, SettingsCat.ALERTS -> extra.warn
+                SettingsCat.APPEARANCE, SettingsCat.BANNER, SettingsCat.ROLL -> MaterialTheme.colorScheme.tertiary
+                SettingsCat.WEBHOST -> if (hostRunning) extra.gain else MaterialTheme.colorScheme.secondary
+                SettingsCat.NETWORK -> MaterialTheme.colorScheme.secondary
+                SettingsCat.SECURITY, SettingsCat.SHARE, SettingsCat.ABOUT -> MaterialTheme.colorScheme.onSurfaceVariant
+                else -> MaterialTheme.colorScheme.primary
             }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(c.title, style = MaterialTheme.typography.titleSmall, maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Spacer(Modifier.height(2.dp))
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpen(c) }
+                    .padding(vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(badgeTint.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(c.icon, null, Modifier.size(19.dp), tint = badgeTint)
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            c.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 2 else 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        if (c == SettingsCat.WEBHOST && hostRunning) {
+                            Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(extra.gain))
+                        }
+                    }
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        summary(c, h),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (idx < cats.lastIndex) {
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun TileSection(title: String) {
-    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp))
+    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 6.dp))
 }
 
-/** Ajustes v3: blocos por categoria (cada um abre a própria tela). */
+/** Ajustes v11: blocos agrupados e limpos (sem notas de dev ou controles obsoletos de intervalo). */
 @Composable
 fun SettingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
     val h by vm.hub.collectAsStateWithLifecycle()
@@ -184,17 +239,21 @@ fun SettingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     com.coinportracker.ui.ScrollToTopOnReselect("settings", listState)
     val sections = listOf(
-        "Personalização" to listOf(SettingsCat.APPEARANCE, SettingsCat.ANIMATIONS, SettingsCat.CURRENCY, SettingsCat.BANNER, SettingsCat.ROLL),
-        "Portfólio" to listOf(SettingsCat.WALLETS, SettingsCat.COST, SettingsCat.GOALS, SettingsCat.REFRESH, SettingsCat.ALERTS),
-        "Proteção" to listOf(SettingsCat.SECURITY),
-        "Geral" to listOf(SettingsCat.WEBHOST, SettingsCat.MORE, SettingsCat.DEV, SettingsCat.ABOUT),
+        "Portfólio" to listOf(SettingsCat.WALLETS, SettingsCat.COST, SettingsCat.CURRENCY, SettingsCat.GOALS, SettingsCat.ALERTS),
+        "Aparência e mídia" to listOf(SettingsCat.APPEARANCE, SettingsCat.BANNER, SettingsCat.ROLL),
+        "Conexão e PC" to listOf(SettingsCat.WEBHOST, SettingsCat.NETWORK),
+        "Segurança e app" to listOf(SettingsCat.SECURITY, SettingsCat.SHARE, SettingsCat.ABOUT),
     )
     Column(Modifier.fillMaxSize()) {
         V2TopBar("Ajustes", null)
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+        ) {
             sections.forEach { (title, cats) ->
                 item(key = "t:$title") { TileSection(title) }
-                cats.forEach { c -> item(key = c.key) { Box(Modifier.reveal()) { SettingsTile(c, summary(c, h)) { open(c) } } } }
+                item(key = "g:$title") { Box(Modifier.reveal()) { SettingsGroupCard(cats, h, ::open) } }
             }
         }
     }
@@ -220,29 +279,48 @@ fun SettingsCategoryScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostContro
                     Group("Tema") {
                         ChoiceRow(null, ThemeMode.entries, st.theme, { it.label }) { t -> vm.updateSettings { it.copy(theme = t) } }
                     }
+                    AnimationsSection(vm)
+                    Group("Desempenho") {
+                        SwitchRow("Modo de baixo consumo", "Desliga animações, vídeo e upscale para poupar bateria.", st.lowPower) { v -> vm.updateSettings { it.copy(lowPower = v) } }
+                    }
                 }
                 SettingsCat.ANIMATIONS -> AnimationsSection(vm)
                 SettingsCat.CURRENCY -> Group("Moeda principal") {
                     ChoiceRow(null, Currency.entries, st.baseCurrency, { if (it == Currency.BRL) "Real (R$)" else "Dólar (US$)" }) { c -> vm.updateSettings { it.copy(baseCurrency = c) } }
                 }
                 SettingsCat.COST -> PortfolioCostSection(vm, nav)
+                SettingsCat.NETWORK -> {
+                    Group("Fontes de dados") {
+                        LinkRow("Redes e RPC", "Provedores, ordem de prioridade e failover") { nav.navigate("dev/chains") }
+                        LinkRow("Cotações de preço", "Kraken, DefiLlama, CoinGecko e fallback") { nav.navigate("dev/prices") }
+                        LinkRow("Tokens personalizados", "Cadeias EVM e contratos manuais") { nav.navigate("dev/custom") }
+                    }
+                    Group("Rede e diagnóstico") {
+                        LinkRow("Cache e timeouts", "Limites de rede e limpeza de cache") { nav.navigate("dev/net") }
+                        LinkRow("Saúde das conexões", "Status em tempo real das APIs") { nav.navigate("dev/diag") }
+                        LinkRow("Exportar e importar configurações", "Salvar ou carregar ajustes em JSON") { nav.navigate("dev/io") }
+                    }
+                }
                 SettingsCat.REFRESH -> {
-                    Group("Atualização automática") {
-                        ChoiceRow(null, listOf(0, 30, 60), st.foregroundRefreshSec, { if (it == 0) "Desligada" else "${it} s" }) { v -> vm.updateSettings { it.copy(foregroundRefreshSec = v) } }
-                        SwitchRow("Saldo ao vivo", "Cotações em segundos e saldos on-chain em cerca de 15–30 s, ou quando a rede avisa. O número só muda com valor real.", st.liveBalance) { v -> vm.updateSettings { it.copy(liveBalance = v) } }
-                    }
-                    Group("Lista de ativos") {
+                    Group("Sincronização automática") {
+                        Note("Os saldos e cotações são atualizados automaticamente em tempo real com baixo consumo de dados.")
                         SwitchRow("Ocultar saldos pequenos", "Abaixo de US$ 1", st.hideSmallBalances) { v -> vm.updateSettings { it.copy(hideSmallBalances = v) } }
-                    }
-                    Group("Bateria") {
-                        SwitchRow("Modo de baixo consumo", "Desliga animações, vídeo e o upscale, e atualiza com menos frequência. Só liga se você ativar.", st.lowPower) { v -> vm.updateSettings { it.copy(lowPower = v) } }
+                        SwitchRow("Modo de baixo consumo", "Desliga animações, vídeo e o upscale, e atualiza com menos frequência.", st.lowPower) { v -> vm.updateSettings { it.copy(lowPower = v) } }
                     }
                 }
                 SettingsCat.SECURITY, SettingsCat.PRIVACY -> SecuritySection(vm, nav)
                 SettingsCat.ALERTS -> { AlertsSettingsSection(vm, nav); return@Column }
                 SettingsCat.GOALS -> GoalSettingsSection(vm)
                 SettingsCat.ABOUT -> {
-                    Group("CoinPortracker ${BuildConfig.VERSION_NAME}") {
+                    Group(null) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            com.coinportracker.ui.components.BrandMark(Modifier.size(56.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text("CoinPortracker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text("Versão ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         Note("Somente leitura: o app nunca pede frase secreta nem chave privada.")
                         Note("Sem conta, anúncios ou rastreamento.")
                         Note("Não é recomendação de investimento.")
@@ -288,7 +366,7 @@ private fun SecuritySection(vm: com.coinportracker.ui.UiModel, nav: NavHostContr
         SwitchRow("Ocultar saldos", "Toque duas vezes no saldo do Início para alternar", st.hideValues) { v -> vm.updateSettings { it.copy(hideValues = v) } }
     }
     Group("Backup") {
-        LinkRow("Backup completo criptografado", "Carteiras, histórico, staking, fotos e GIFs, ajustes, regras fiscais e Dev") { pwdFor = "export" }
+        LinkRow("Backup completo criptografado", "Carteiras, histórico, staking, mídia, ajustes e regras fiscais") { pwdFor = "export" }
         LinkRow("Restaurar backup", "Junta com o que já está no app — nada é apagado") { openBackup.launch(arrayOf("*/*")) }
         undoAt?.let { at ->
             LinkRow("Desfazer ajustes da restauração", "Volta aos ajustes de antes de " + java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale("pt", "BR")).format(java.util.Date(at)) + ". Os dados restaurados continuam.") { full?.undoRestoreSettings() }
@@ -467,6 +545,10 @@ private fun PortfolioCostSection(vm: com.coinportracker.ui.UiModel, nav: NavHost
         }
         Text("Só o valor que saiu do seu bolso.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+    }
+    Group("Exibição e fiscal") {
+        SwitchRow("Ocultar saldos pequenos", "Esconde ativos abaixo de US$ 1 na carteira", st.hideSmallBalances) { v -> vm.updateSettings { it.copy(hideSmallBalances = v) } }
+        LinkRow("Regras fiscais", "IRPF, isenção, códigos e alíquotas") { nav.navigate("dev/tax") }
     }
     // Avançado (recolhido): opções que quase ninguém precisa mexer
     var adv by rememberSaveable { mutableStateOf(false) }

@@ -53,8 +53,8 @@ data class AppSettings(
     val hiddenTokens: Set<String> = emptySet(),
     /** Banner/GIF atrás do saldo (discreto). */
     val banner: BannerStyle = BannerStyle(),
-    /** Cotações rápidas e saldos on-chain em 12–30 s (ou por evento da rede). O número exibido não é interpolado. Desligado por padrão. */
-    val liveBalance: Boolean = false,
+    /** Cotações rápidas e saldos on-chain em tempo real (via WebSocket + ticks rápidos). O número exibido não é interpolado. */
+    val liveBalance: Boolean = true,
     /** Usa o preço médio estimado pela blockchain quando você não informou um. */
     val useEstimatedCost: Boolean = true,
     /** Total pago pelo portfólio (texto decimal simples, ex.: "12500.00"); vazio = não informado. */
@@ -140,7 +140,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class SettingsRepository(private val context: Context) {
     private object K {
         val all = listOf("baseCurrency", "costMethod", "hideValues", "theme", "fgRefresh", "bgRefresh", "provider", "fallback", "cgKey",
-            "bio", "autoLock", "secure", "rf", "dashOrder", "dashHidden", "chartPeriod", "banner", "bannerH", "alerts", "stale", "onboarding", "hideSmall", "hiddenTokens", "bnOn", "bnOpacity", "bnScale", "bnX", "bnY", "bnBlur", "bnCorner", "bnFit", "bnSpeed", "bnFade", "bnHideText", "live", "estCost", "invTotal", "invCur", "invSince", "upscale", "goalTarget", "goalCur", "lowPower", "anNum", "anMs", "anCurve", "anScreen", "anScreenSpd", "anChart", "anChartSpd", "anList", "anHaptic", "anSpeed", "bnRoll", "bnRollOn", "bnRollGif", "bnRollPhoto", "bnRollVideo", "bnRollMig", "bnRollSel", "bnVidClean", "whPort", "whSessH", "whApprove", "whBindIp", "whIdle", "whTs", "whMdns", "posName")
+            "bio", "autoLock", "secure", "rf", "dashOrder", "dashHidden", "chartPeriod", "banner", "bannerH", "alerts", "stale", "onboarding", "hideSmall", "hiddenTokens", "bnOn", "bnOpacity", "bnScale", "bnX", "bnY", "bnBlur", "bnCorner", "bnFit", "bnSpeed", "bnFade", "bnHideText", "live", "estCost", "invTotal", "invCur", "invSince", "upscale", "goalTarget", "goalCur", "lowPower", "anNum", "anMs", "anCurve", "anScreen", "anScreenSpd", "anChart", "anChartSpd", "anList", "anHaptic", "anSpeed", "bnRoll", "bnRollOn", "bnRollGif", "bnRollPhoto", "bnRollVideo", "bnRollMig", "bnRollSel", "bnVidClean", "whPort", "whSessH", "whApprove", "whBindIp", "whIdle", "whTs", "whMdns", "whRefresh", "whAwake", "whHide", "whAct", "whWal", "whTheme", "posName")
     }
     private fun key(n: String) = stringPreferencesKey(n)
 
@@ -190,6 +190,8 @@ class SettingsRepository(private val context: Context) {
             "bnVidClean" to s.videoCleanNote,
             "whPort" to s.web.port.toString(), "whSessH" to s.web.sessionHours.toString(), "whApprove" to s.web.requireApproval.toString(),
             "whBindIp" to s.web.bindToIp.toString(), "whIdle" to s.web.autoStopMin.toString(), "whTs" to s.web.allowTailscale.toString(), "whMdns" to s.web.mdns.toString(),
+            "whRefresh" to s.web.refreshSec.toString(), "whAwake" to s.web.keepAwake.toString(), "whHide" to s.web.webHideValues.toString(),
+            "whAct" to s.web.showActivity.toString(), "whWal" to s.web.showWallets.toString(), "whTheme" to s.web.webTheme,
             "posName" to com.coinportracker.position.CardName.sanitize(s.positionCardName),
         )
 
@@ -274,6 +276,12 @@ class SettingsRepository(private val context: Context) {
                     autoStopMin = e("whIdle", w.autoStopMin) { it.toInt() }.takeIf { it in WebHostPrefs.IDLE_CHOICES } ?: w.autoStopMin,
                     allowTailscale = e("whTs", w.allowTailscale) { it.toBooleanStrict() },
                     mdns = e("whMdns", w.mdns) { it.toBooleanStrict() },
+                    refreshSec = e("whRefresh", w.refreshSec) { it.toInt() }.takeIf { it in WebHostPrefs.REFRESH_CHOICES } ?: w.refreshSec,
+                    keepAwake = e("whAwake", w.keepAwake) { it.toBooleanStrict() },
+                    webHideValues = e("whHide", w.webHideValues) { it.toBooleanStrict() },
+                    showActivity = e("whAct", w.showActivity) { it.toBooleanStrict() },
+                    showWallets = e("whWal", w.showWallets) { it.toBooleanStrict() },
+                    webTheme = e("whTheme", w.webTheme) { it }.takeIf { it in WebHostPrefs.THEME_CHOICES } ?: w.webTheme,
                 ) },
                 positionCardName = com.coinportracker.position.CardName.sanitize(m["posName"] ?: ""),
             )
@@ -291,9 +299,17 @@ data class WebHostPrefs(
     val autoStopMin: Int = 60,
     val allowTailscale: Boolean = false,
     val mdns: Boolean = true,
+    val refreshSec: Int = 5,
+    val keepAwake: Boolean = true,
+    val webHideValues: Boolean = false,
+    val showActivity: Boolean = true,
+    val showWallets: Boolean = true,
+    val webTheme: String = "obsidian",
 ) {
     companion object {
         val SESSION_CHOICES = listOf(1, 8, 24, 168)
         val IDLE_CHOICES = listOf(0, 15, 60, 240)
+        val REFRESH_CHOICES = listOf(2, 5, 10, 30)
+        val THEME_CHOICES = listOf("obsidian", "midnight", "aurora")
     }
 }
