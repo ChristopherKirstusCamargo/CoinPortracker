@@ -19,8 +19,8 @@ android {
         applicationId = "com.coinportracker"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "15.0.0"
+        versionCode = 28
+        versionName = "15.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }

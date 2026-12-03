@@ -8,6 +8,30 @@ Estes arquivos fazem parte do código-fonte e são necessários para compilar. T
 | `app/src/androidTest/assets/sr/out_realesr-animevideov3.png` | 179379 | `16ba08dc3f19c2162433d0048a8aa6b710c448d40ab6c77decd5c936980adc81` |
 | `app/src/androidTest/assets/sr/out_realesr-general-x4v3.png` | 132434 | `b4ce8ad45f1c58b3da0b484ceee3ae68efda13720c960eab11a70499f9369d89` |
 | `app/src/main/assets/banner/default.gif` | 445997 | `b2f0464f74cdee36eaaa15fd45eb11ecdc1104dca61ee4ba37edd80792dd878b` |
+| `app/src/main/assets/web/icons/ada.png` | 38787 | `4cd62972a832a719917535a2ffb9faa8835bcb97ea859f7eaecaed723d97c2ae` |
+| `app/src/main/assets/web/icons/apt.png` | 12414 | `1efb1ec8efa10bbc2e9d235279971cbd89235ec19febb882b82fc10cb4f0d2da` |
+| `app/src/main/assets/web/icons/arb.png` | 56242 | `7fff6bad819b66a636a93b47d28e578b68f23d44c9cbee37256c4bf2eaf6eee8` |
+| `app/src/main/assets/web/icons/atom.png` | 26300 | `2b2561cbb57fc6825ff228f7d8125b0276ffce213a8ee2f47585a4884883b338` |
+| `app/src/main/assets/web/icons/avax.png` | 9120 | `b29de20f39992e92b14c0aac20203847e45f2ce4352ec24672ea431eebdc850d` |
+| `app/src/main/assets/web/icons/base.png` | 328 | `7ecf0863482a10fb2878de72ef7fe8f980aa9672a476a91bd2a6033b99141504` |
+| `app/src/main/assets/web/icons/bnb.png` | 19964 | `1954040ee2f69a87c4050fe95a00cb245066f96f748f2e79ca83082fddd5299c` |
+| `app/src/main/assets/web/icons/btc.png` | 11475 | `62dc5f4084b6f7a40c0f26e42c0230fddf865a60ab5e6d01c67aa2023e3dcd25` |
+| `app/src/main/assets/web/icons/doge.png` | 47964 | `1600dfc278ffce69b1174f44a8bf330b301be18601e0226f2d2f27257c5549e1` |
+| `app/src/main/assets/web/icons/eth.png` | 10216 | `7834dc24609575dc575976859685131905a79b53a64ad5012eb29f9fb1d3f486` |
+| `app/src/main/assets/web/icons/jup.png` | 48602 | `e3993945aa45dbea4c66fd0d66ea72f2ba6c51781adc4d02f3d834db97f9d73e` |
+| `app/src/main/assets/web/icons/ltc.png` | 8865 | `508e243542e06836aeede593ccb9db1efd6242a330fcc179e94c39b910f70219` |
+| `app/src/main/assets/web/icons/near.png` | 24698 | `cff897c5aa515d341e9804275ecb0d7750c28fb54727cf3fe428a2a299a910d6` |
+| `app/src/main/assets/web/icons/op.png` | 13502 | `412bbf3aedb3747edf65011b863c8f8d48171cf897181ccd69e2c197b112e1c6` |
+| `app/src/main/assets/web/icons/pol.png` | 25719 | `d68a0d2adc00b43b1459f91ebd4ee738c8e6aa8e312ce3e22a554db4f78eb1da` |
+| `app/src/main/assets/web/icons/sol.png` | 17396 | `dc31dc28a9d0e5ca4acfc302c16ab787b8ea8f143c3bbd05df2475fe4d1c2c9a` |
+| `app/src/main/assets/web/icons/steth.png` | 15157 | `980b31e115b909de6ab19ba54e277b20c706906273e0ded5f4ae27fa71612dea` |
+| `app/src/main/assets/web/icons/sui.png` | 6471 | `96e4943c073c8517b38f93126f446a51977e1a44ac3e81cd0a229b141c7d69cb` |
+| `app/src/main/assets/web/icons/ton.png` | 9277 | `fdd2b862c807d7e9f7dc23bc3c191a0296c6b456bed8ea2d665330e397bb93cf` |
+| `app/src/main/assets/web/icons/trx.png` | 11012 | `1495c2f5812228f71c1a0e5d185124a1294c57f53cf170b61f30466dedd6cfe7` |
+| `app/src/main/assets/web/icons/usdc.png` | 25686 | `03ce28a8a75b82f9628a9ed0a1528cfd80cbeb0df1b9a0f4701c27a8668d60bb` |
+| `app/src/main/assets/web/icons/usdt.png` | 10960 | `2949eb70c071b21e95b344813cee8d25b049bb5cb758f172bf6828e9d8a1dc1d` |
+| `app/src/main/assets/web/icons/xlm.png` | 8568 | `865f47d8bb6a37a7de5dfe71c61838f886b1d4179190e5c9581bbb76a866683d` |
+| `app/src/main/assets/web/icons/xrp.png` | 11663 | `c6f1a2d30daa6c561c057aa76eb0162653d4658cbf076964a078e279090b0e60` |
 | `app/src/main/assets/sr/realesr-animevideov3.tflite` | 1266164 | `a04f7081ebf38885e6b41e95027ea279372b161ff2554647fed2486b22b3e4c1` |
 | `app/src/main/assets/sr/realesr-general-x4v3.tflite` | 2469172 | `f42d89902fd0fa4ea73f7faa29830d265681470c99b950df2a42ce6a4e640fc7` |
 | `app/src/main/assets/tokenlists/arbitrum-one.json.gz` | 183717 | `844a41c034ea317d98cfe881e6e73e5d78feac9c44f7af90a996f2ae3e16badd` |
@@ -48,7 +72,7 @@ Estes arquivos fazem parte do código-fonte e são necessários para compilar. T
 | `docs/screenshots/inicio.jpg` | 67750 | `5eb7220f5730ccf029a1e2309dc4587d49c882c5efa6d0079ad04b6e256b2cde` |
 | `docs/screenshots/inicio_tema_claro.jpg` | 71696 | `e57be0155191f0da53cbcd4b0b554566ace647208885102fa8da41f33048a5fd` |
 | `docs/screenshots/lucro_prejuizo.jpg` | 84673 | `0f6e48b105aec53338e731751d80967481f3df7654fbc12248ce1047744e8889` |
-| `docs/screenshots/painel_pc.jpg` | 98568 | `120539fe2912187e18ac777f7a584fbc1fe64c2d96c8068f2d89bb38dc730f3d` |
+| `docs/screenshots/painel_pc.jpg` | 117214 | `c77372154e513122f5a2b7bbe628479aea97c2b294cbb6c426c47500e0b3fade` |
 | `docs/screenshots/seguranca_backup.jpg` | 51067 | `050e40fb329d8564924603b71bdf36bfbe42aaba13b1f6866b126ae31f2630fd` |
 | `gradle/wrapper/gradle-wrapper.jar` | 43583 | `2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046` |
 
@@ -58,5 +82,6 @@ Origem:
 - Modelos de super-resolução (`sr/*.tflite`, licença em `app/src/main/assets/sr/LICENSE.txt`): convertidos com os scripts de `tools/`, ver [SUPER_RESOLUTION.md](SUPER_RESOLUTION.md).
 - Listas de tokens (`tokenlists/*.json.gz`): listas públicas embutidas para uso offline.
 - `gradle-wrapper.jar`: Gradle Wrapper oficial.
+- Logos de moedas em `app/src/main/assets/web/icons` (SOL, BTC e demais nativos/tokens frequentes): as mesmas imagens CoinGecko já referenciadas por `Network.iconUrl` no app, redimensionadas para no máximo 256 px e salvas em PNG, para o painel no PC funcionar offline.
 - Ícones, marca da abertura e GIF padrão do banner: recursos do app. O ícone é gerado pelos scripts de [`design/icon`](../design/icon) (vetores em `res/drawable/ic_cp_*.xml`).
 - Capturas em `docs/screenshots`: renderizadas pelos testes de captura (`-Pshots=true`).

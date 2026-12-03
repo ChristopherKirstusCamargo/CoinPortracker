@@ -1,5 +1,19 @@
 # Changelog
 
+## 15.0.1 — 03/12/2026
+
+**Painel no PC com logos das moedas.** Correção visível no dashboard de mesa: SOL, BTC e os demais ativos conhecidos passam a aparecer com o mesmo ícone já usado no app.
+
+**Assinatura**
+- Mesma chave de release da 15.0.0 e da 14.0.0 (certificado SHA-256 `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`), então instala por cima da 15.0.0 (e da 14.0.0) sem desinstalar.
+- SHA-256 do APK: `9ae944c9b8da67d5e26e23a51a7ed3eaabf292c8adc61b3408087aba5ddcfc4c`.
+
+**Painel no PC**
+- Logos de Solana, Bitcoin e dos outros nativos e tokens frequentes (ETH, USDC, USDT, JUP, stETH, ARB e as redes do app) vêm de arquivos locais, as mesmas imagens CoinGecko já usadas no aplicativo, e funcionam offline.
+- Os ícones aparecem no Patrimônio, nos Ativos, na alocação, no Contábil, na Atividade, no lucro e prejuízo, no Staking, nas carteiras (marca da rede) e na gaveta de detalhes.
+- Quando não há imagem embutida, o painel mostra um círculo com as iniciais do ativo, no mesmo espírito do fallback do app.
+- Os logos são servidos só por GET em `/icons/…`. A API de dados continua apenas com GET, e o painel permanece somente leitura, sem controles.
+
 ## 15.0.0 — 03/12/2026
 
 **Por que 15.0.0 (versão maior):** o Contábil passa a ter um subsistema novo, com lotes derivados da blockchain, importação de extratos de corretora, tabela de transferências e seis seções. O painel no PC vira um dashboard de mesa com dez visões, e os Ajustes mudam de nome em várias telas. Os dados atuais continuam compatíveis e o backup restaura normalmente. Como o volume de mudanças visíveis é grande, a versão sobe o número maior em vez de ser uma 14.1.

@@ -6,7 +6,7 @@
 
 **Portfólio cripto privado, somente leitura (watch-only) e open source para Android.**
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-15.0.0-F5F5F7?style=flat-square&labelColor=0A0A0B)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-15.0.1-F5F5F7?style=flat-square&labelColor=0A0A0B)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-F5F5F7?style=flat-square&labelColor=0A0A0B)
 ![Stack](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-F5F5F7?style=flat-square&labelColor=0A0A0B)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-Apache--2.0-F5F5F7?style=flat-square&labelColor=0A0A0B)
@@ -32,6 +32,10 @@ O CoinPortracker reúne carteiras, redes e posições de staking em um só lugar
 - **Local-first e cifrado:** os dados ficam no aparelho, em **SQLCipher (AES-256)** com chave protegida pelo **Android Keystore**.
 - **Direto da fonte:** saldos, histórico on-chain, cotações e staking vêm de endpoints públicos via HTTPS, sem servidor intermediário.
 - **Sem telemetria:** nenhum dado de uso sai do aparelho.
+
+## Novidades da 15.0.1
+
+- **Painel no PC:** os logos de SOL, BTC e dos demais ativos conhecidos aparecem em todas as visões, com as mesmas imagens do app (arquivos locais, funcionam offline). Quando não há ícone, o painel mostra um círculo com as iniciais.
 
 ## Novidades da 15.0.0
 
@@ -88,7 +92,7 @@ Se o **Valor investido** estiver preenchido, os lotes estimados são ajustados p
 ## Instalação
 
 > [!IMPORTANT]
-> A 15.0.0 usa a mesma chave de release da 14.0.0 e instala por cima dela. As versões 10.0.0 a 13.0.0 usaram chaves de uso único. Se você usa uma delas, exporte o **backup completo criptografado** em *Ajustes → Segurança e backup*, desinstale, instale a 15.0.0 e restaure o backup.
+> A 15.0.1 usa a mesma chave de release da 15.0.0 e da 14.0.0 e instala por cima delas. As versões 10.0.0 a 13.0.0 usaram chaves de uso único. Se você usa uma delas, exporte o **backup completo criptografado** em *Ajustes → Segurança e backup*, desinstale, instale a 15.0.1 e restaure o backup.
 
 1. Baixe `CoinPortracker.apk` na [release mais recente](https://github.com/ChristopherKirstusCamargo/CoinPortracker/releases/latest) ou em [`release/`](release/CoinPortracker.apk).
 2. Confira o SHA-256 contra [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
@@ -143,6 +147,7 @@ Licenciado sob [Apache-2.0](LICENSE).
 **CoinPortracker** is a private, watch-only, open-source crypto portfolio tracker for Android, built with Kotlin and Jetpack Compose.
 
 - **Watch-only and local-first:** public addresses only; private keys and seed phrases are rejected. Data stays on the device, encrypted with SQLCipher (AES-256) and the Android Keystore. No account, no ads, no telemetry.
+- **15.0.1:** logos das moedas no painel no PC (SOL, BTC e demais ativos conhecidos), com fallback de iniciais.
 - **15.0.0:**
   - A full accounting area: lots are derived from on-chain inflows at historical prices (estimated), with optional exchange CSV import for exact cost (Binance and Coinbase, plus a generic mapping for Mercado Bitcoin, Foxbit and others). It recognizes transfers between your own wallets and applies Brazilian average-cost rules (Bens e Direitos, the monthly R$ 35k exemption, GCAP, staking income).
   - Precise, immediate chart scrubbing with nearest-point snapping.
@@ -156,10 +161,10 @@ Licenciado sob [Apache-2.0](LICENSE).
 ### Install and verify
 
 - **APK:** [latest release](https://github.com/ChristopherKirstusCamargo/CoinPortracker/releases/latest) or [`release/CoinPortracker.apk`](release/CoinPortracker.apk)
-- **APK SHA-256:** `de39097b8c1d0195152ba50c62d9d7be780a586932ce2dfce8c596954f48a338`
+- **APK SHA-256:** `9ae944c9b8da67d5e26e23a51a7ed3eaabf292c8adc61b3408087aba5ddcfc4c`
 - **Signing certificate SHA-256:** `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`
 
-15.0.0 is signed with the same release key as 14.0.0 and installs over it. Versions 10.0.0–13.0.0 used single-use keys. To upgrade from those, export the encrypted full backup, uninstall, install 15.0.0 and restore.
+15.0.1 is signed with the same release key as 15.0.0 and 14.0.0 and installs over them. Versions 10.0.0–13.0.0 used single-use keys. To upgrade from those, export the encrypted full backup, uninstall, install 15.0.1 and restore.
 
 ### Build and test
 
