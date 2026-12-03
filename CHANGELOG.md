@@ -1,5 +1,31 @@
 # Changelog
 
+## 10.0.0 — 02/12/2026
+
+**Assinatura de uso único**
+- APK oficial assinado com chave RSA 4096 gerada só para esta build (`CN=CoinPortracker 10.0.0, O=CoinPortracker, C=BR`), destruída em seguida.
+- SHA-256 do APK: `b9b09dab184f1d1879e3e5c2c0e26d529bbedb0481b536c0dbfbfbe69ea9e7c1`.
+- Certificado: SHA-256 `757c34951cbd4d983c2a485b71b61a71b62565f6e169d8cbef22af59b1545727` · SHA-1 `1e771fb2d821c4bc7c15259411e1a7f88670a6f4`.
+- Quem já usa a 9.0.0 ou anterior precisa exportar o backup completo criptografado, desinstalar, instalar a 10.0.0 e restaurar.
+
+**Precisão de P&L, lucro, perda e números**
+- Recompensas de staking (`StakeView.rewardsUsd`) agora acompanham o preço ao vivo de SOL no `PortfolioHub` e em `HistoryRepository`, eliminando divergências no Resultado real.
+- `RealPnlCalc.line()` desconta `yieldUsd` para que o fim da curva do gráfico coincida exatamente com `invested + result`.
+- `PortfolioChart` e `ChartData` carregam a moeda real da série (`currency`), evitando valores rebased em BRL exibidos com prefixo `US$`.
+- `ChartCard` no Início atualiza o destaque por período (`1D`–`Tudo`) com o retorno de mercado (TWR %) junto ao resumo `Total vs investido`.
+- `HistoryEngine.reconstruct()` subdivide intervalos nos instantes exatos de movimentações para capturar variações pós-aporte sem ganho fantasma.
+- `HoldingsPnlCalc.allocate()` calcula o preço médio sobre o principal (sem o rendimento de staking), distribui P&L proporcional por carteira e por rede e expõe `excludedYield`. `CostEstimator` passa a registrar `realizedCostUsd` para o denominador de `totalPct`.
+- Guardas contra `NaN`/`Infinity` em `pctOf`/`upOf` e `Aggregator`, sinais alinhados ao arredondamento bancário de 2 casas, rótulos dinâmicos (`Lucro` / `Perda` / `Resultado`), reconciliação `Total c/ staking`, scrub interativo em `PnlScreen` e correção do APR de staking no `WebSnapshot` (sem 100× extra).
+
+**Design Liquid Glass & UX**
+- Novo sistema `Glass.kt` (`GlassTier`, `Modifier.liquidGlass`, `AmbientAura`, `InsetGlassGroup`) e paletas refinadas em `Theme.kt` (Obsidian Glass escuro, OLED Smoked Glass preto e Porcelana One UI 8 claro).
+- Dock inferior flutuante Liquid Glass com lente líquida deslizante (`AppRoot.kt`), botões de ação estilo Phantom, pílulas luminosas, trilho de intervalos e segmentos em vidro (`Kit.kt`).
+- Curvas cúbicas suaves em `LineChart` e `PnlChart`, preenchimentos em degradê, marcador de scrub com halo e `Donut` com paleta fintech de 10 cores (`Charts.kt`).
+- Telas `HomeScreen`, `PnlScreen`, `HoldingsScreen`, `AnalysisScreen`, `AssetScreen` e `WalletsV2` reformuladas com grades bento de altura uniforme e listas em vidro recuado.
+
+**Limpeza**
+- Removidos logs, relatórios e resumos obsoletos de v3/v4/v5 em `docs/` e adicionada regra `previews/` no `.gitignore`.
+
 ## 9.0.0 — 26/11/2026 (versão final)
 
 **Assinatura de uso único**

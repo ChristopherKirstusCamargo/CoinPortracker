@@ -109,7 +109,7 @@ object Aggregator {
         for (p in visible) {
             val v = p.valueUsd ?: continue
             val c = p.change24h
-            prevTotal += if (c != null && c > -100) v / (1 + c / 100.0) else v
+            prevTotal += if (c != null && c.isFinite() && c > -99.5) v / (1 + c / 100.0) else v
         }
         val change = total - prevTotal
         val changePct = if (prevTotal > 0) change / prevTotal * 100 else null

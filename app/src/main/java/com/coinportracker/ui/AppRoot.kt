@@ -81,37 +81,51 @@ fun AppRoot(vm: MainViewModel) {
 }
 
 /**
- * Cápsula flutuante. O Scaffold reserva a altura dela (e o inset de gestos), então a lista
- * termina acima da pílula. O fundo é translúcido com borda fina — sem blur, para o rótulo continuar nítido.
+ * Dock flutuante Liquid Glass (iOS × M3 Expressive): corpo translúcido em camadas, borda especular
+ * direcional e lente líquida deslizante ao redor da aba ativa.
  */
 @Composable
 internal fun BottomBar(nav: NavHostController, route: String?) {
     val x = com.coinportracker.ui.theme.LocalExtra.current
     val reduced = com.coinportracker.ui.theme.LocalReducedMotion.current
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(32.dp)
+    val shape = RoundedCornerShape(34.dp)
     val dark = x.isDark
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(64.dp)
-                .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.40f))
+            Modifier.fillMaxWidth().height(66.dp)
+                .shadow(22.dp, shape, ambientColor = Color.Black.copy(alpha = if (dark) 0.65f else 0.16f), spotColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.10f))
                 .clip(shape)
-                .background(if (dark) Color(0xE6121212) else x.card.copy(alpha = 0.94f))
+                .background(Brush.verticalGradient(listOf(
+                    if (dark) Color(0xEB151824) else Color(0xF5FFFFFF),
+                    if (dark) Color(0xE00C0E16) else Color(0xEDF4F7FC),
+                )))
                 .drawBehind {
-                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.09f else 0.45f), Color.Transparent), endY = size.height * 0.5f))
+                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.12f else 0.65f), Color.Transparent), endY = size.height * 0.48f))
                 }
-                .border(1.dp, if (dark) Color.White.copy(alpha = 0.14f) else x.cardBorder, shape),
+                .border(1.dp, Brush.linearGradient(listOf(
+                    if (dark) Color.White.copy(alpha = 0.26f) else Color.White,
+                    if (dark) Color.White.copy(alpha = 0.07f) else Color(0x180F172A),
+                )), shape),
         ) {
             val tabs = Tab.entries
             val selected = tabs.indexOfFirst { it.route == route }.let { if (it < 0) 0 else it }
-            BoxWithConstraints(Modifier.fillMaxSize().padding(4.dp)) {
+            BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
                 val tabW = maxWidth / tabs.size
-                val spec = if (reduced) snap<androidx.compose.ui.unit.Dp>() else Motion.spatial<androidx.compose.ui.unit.Dp>()
+                val spec = if (reduced) snap<androidx.compose.ui.unit.Dp>() else androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 480f)
                 val offset by animateDpAsState(tabW * selected, spec, label = "pill")
+                val lensShape = RoundedCornerShape(28.dp)
                 Box(
                     Modifier.offset(x = offset).width(tabW).fillMaxHeight()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)),
+                        .clip(lensShape)
+                        .background(Brush.verticalGradient(listOf(
+                            if (dark) Color.White.copy(alpha = 0.14f) else Color(0xFF0D1117).copy(alpha = 0.08f),
+                            if (dark) Color.White.copy(alpha = 0.06f) else Color(0xFF0D1117).copy(alpha = 0.04f),
+                        )))
+                        .border(0.8.dp, Brush.linearGradient(listOf(
+                            if (dark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.90f),
+                            Color.Transparent,
+                        )), lensShape),
                 )
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     tabs.forEach { t ->
@@ -130,7 +144,7 @@ internal fun BottomBar(nav: NavHostController, route: String?) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            val sc by animateFloatAsState(if (sel) 1.06f else 1f, Motion.press(), label = "tab")
+                            val sc by animateFloatAsState(if (sel) 1.08f else 1f, Motion.press(), label = "tab")
                             Icon(if (sel) t.iconSel else t.icon, t.label, Modifier.size(22.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = color)
                             Spacer(Modifier.height(2.dp))
                             com.coinportracker.ui.components.FitText(t.label, style = MaterialTheme.typography.labelSmall, color = color, minScale = 0.8f)

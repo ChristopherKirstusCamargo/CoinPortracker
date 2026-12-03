@@ -105,12 +105,14 @@ object RealPnlCalc {
 
     /**
      * Linha do gráfico do P&L com total pago informado (mesmas unidades da série, USD): valor de hoje menos o efeito preço
-     * desde cada ponto. Termina exatamente no valor atual; transferências não criam degraus. null sem série de ganho.
+     * desde cada ponto, descontando [yieldUsd] (rendimentos de staking excluídos do Resultado real) para que a curva
+     * termine exatamente em `invested + result` e tenha sempre o mesmo sinal do destaque. null sem série de ganho.
      */
-    fun line(valueUsd: Double, gainUsd: List<Double>?, n: Int): List<Double>? {
+    fun line(valueUsd: Double, gainUsd: List<Double>?, n: Int, yieldUsd: Double = 0.0): List<Double>? {
         val g = gainUsd?.takeIf { it.size == n && n > 0 && it.none { v -> v.isNaN() } } ?: return null
         val gEnd = g.last()
-        return List(n) { (valueUsd - (gEnd - g[it])).coerceAtLeast(0.0) }
+        val endValue = (valueUsd - yieldUsd.coerceAtLeast(0.0)).coerceAtLeast(0.0)
+        return List(n) { (endValue - (gEnd - g[it])).coerceAtLeast(0.0) }
     }
 
     /** Linha do principal quando o usuário informou só o total pago: reta, sem degraus de transferência. */

@@ -24,6 +24,8 @@ data class CostEstimate(
     /** Saldo anterior ao histórico disponível (custo aproximado pelo preço do início do histórico). */
     val openingQty: Double,
     val firstAt: Long?,
+    /** Custo das unidades baixadas em vendas/swaps (para denominador de % total). */
+    val realizedCostUsd: Double = 0.0,
 )
 
 /**
@@ -65,7 +67,7 @@ object CostEstimator {
             val opening = max(0.0, current - netMoves - accrued)
             // início do histórico conhecido destas posições
             val knownFrom = ps.mapNotNull { covBy[it.id.walletId to it.id.network]?.knownFrom }.minOrNull() ?: moves.firstOrNull()?.t
-            var qty = 0.0; var cost = 0.0; var realized = 0.0; var income = 0.0; var incomeQty = 0.0
+            var qty = 0.0; var cost = 0.0; var realized = 0.0; var realizedCost = 0.0; var income = 0.0; var incomeQty = 0.0
             var inQty = 0.0; var pricedInQty = 0.0; var inflows = 0
             var openingPriced = false
             // saldo anterior ao histórico: só entra no custo se soubermos de quando ele é (início do histórico);
@@ -96,7 +98,7 @@ object CostEstimator {
                     FlowKind.WITHDRAW, FlowKind.TRADE_OUT -> if (e.delta < 0) {
                         val q = min(-e.delta, qty)
                         val avg = if (qty > 0) cost / qty else 0.0
-                        if (e.kind == FlowKind.TRADE_OUT && e.price != null) realized += q * (e.price - avg)
+                        if (e.kind == FlowKind.TRADE_OUT && e.price != null) { realized += q * (e.price - avg); realizedCost += q * avg }
                         cost -= q * avg; qty -= q
                     }
                     FlowKind.INTERNAL -> {}
@@ -105,7 +107,7 @@ object CostEstimator {
                 if (qty <= 1e-15) { qty = 0.0; cost = 0.0 }
             }
             if (qty <= 0 || cost <= 0) {
-                if (realized != 0.0 || income != 0.0) out[g] = CostEstimate(g, 0.0, 0.0, 0.0, realized, income, incomeQty, 0.0, Confidence.LOW, inflows, opening, moves.firstOrNull()?.t)
+                if (realized != 0.0 || income != 0.0) out[g] = CostEstimate(g, 0.0, 0.0, 0.0, realized, income, incomeQty, 0.0, Confidence.LOW, inflows, opening, moves.firstOrNull()?.t, realizedCost)
                 continue
             }
             // escala para o saldo atual (pequenas lacunas, ex.: taxas não registradas)
@@ -115,7 +117,7 @@ object CostEstimator {
             val histCov = if (total > 0) inQty / total else 0.0
             val score = (histCov * priceCov + (1 - histCov) * (if (openingPriced) 0.35 else 0.0)).coerceIn(0.0, 1.0)
             val conf = when { score >= 0.85 -> Confidence.HIGH; score >= 0.6 -> Confidence.MEDIUM; else -> Confidence.LOW }
-            out[g] = CostEstimate(g, avg, current, avg * current, realized, income, incomeQty, score, conf, inflows, opening, evs.firstOrNull()?.t ?: knownFrom)
+            out[g] = CostEstimate(g, avg, current, avg * current, realized, income, incomeQty, score, conf, inflows, opening, evs.firstOrNull()?.t ?: knownFrom, realizedCost)
         }
         return out
     }

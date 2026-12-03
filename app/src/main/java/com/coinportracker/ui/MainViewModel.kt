@@ -39,7 +39,7 @@ import java.io.File
 import java.util.UUID
 
 @androidx.compose.runtime.Immutable
-data class ChartData(val range: ChartRange, val points: List<com.coinportracker.onchain.PricePoint>, val result: com.coinportracker.history.HistoryResult? = null, val source: String = "")
+data class ChartData(val range: ChartRange, val points: List<com.coinportracker.onchain.PricePoint>, val result: com.coinportracker.history.HistoryResult? = null, val source: String = "", val currency: Currency? = null)
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
@@ -231,7 +231,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
         .mapLatest { r ->
             val ps = c.portfolio.state.value
             runCatching { c.history.chart(r, hub.value, emptyList(), ps.assets) }.getOrNull()
-                ?.let { ChartData(r, it.points, it.result, it.source) } ?: ChartData(r, emptyList())
+                ?.let { ChartData(r, it.points, it.result, it.source, it.currency) } ?: ChartData(r, emptyList())
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

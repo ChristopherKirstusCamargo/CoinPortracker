@@ -28,7 +28,10 @@ import com.coinportracker.onchain.Visibility
 import com.coinportracker.ui.MainViewModel
 import com.coinportracker.ui.Refreshable
 import com.coinportracker.ui.components.*
+import com.coinportracker.ui.theme.GlassTier
+import com.coinportracker.ui.theme.InsetGlassGroup
 import com.coinportracker.ui.theme.LocalExtra
+import com.coinportracker.ui.theme.liquidGlass
 
 enum class HoldView(val label: String) { ASSETS("Ativos"), NETWORKS("Redes"), WALLETS("Carteiras"), HIDDEN("Ocultos") }
 enum class HoldSort(val label: String) { VALUE("Valor"), PNL("Lucro"), PNL_PCT("Lucro %"), CHANGE("24h"), NAME("Nome") }
@@ -91,9 +94,14 @@ fun HoldingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, pr
                         }
                         if (!h.ready) item(key = "sk") { AssetSkeleton(8) }
                         else if (rows.isEmpty()) item(key = "empty") { EmptyLine("Nenhum ativo ainda. Adicione uma carteira pela blockchain ou registre uma operação.") }
-                        items(rows, key = { it.key }, contentType = { "asset" }) { a ->
+                        else item(key = "assetsGroup", contentType = "asset") {
                             val metric = if (sort == HoldSort.PNL || sort == HoldSort.PNL_PCT) RowMetric.PNL else RowMetric.CHANGE_24H
-                            Box(Modifier.animateItem(fadeInSpec = com.coinportracker.ui.theme.Motion.fade(), placementSpec = com.coinportracker.ui.theme.Motion.itemPlacement, fadeOutSpec = com.coinportracker.ui.theme.Motion.fade(150))) { AssetRow(h, a, h.pnl.assets[a.key], metric, { nav.navigate("position/${android.net.Uri.encode(a.key)}") }, spinFirst = false) }
+                            InsetGlassGroup(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                rows.forEachIndexed { idx, a ->
+                                    if (idx > 0) Hairline(Modifier.padding(horizontal = 10.dp))
+                                    AssetRow(h, a, h.pnl.assets[a.key], metric, { nav.navigate("position/${android.net.Uri.encode(a.key)}") }, spinFirst = false)
+                                }
+                            }
                         }
                     }
                     HoldView.NETWORKS -> {
@@ -143,12 +151,13 @@ fun HoldingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, pr
 
 @Composable
 fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val x = LocalExtra.current
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else x.cardHigh, com.coinportracker.ui.theme.Motion.fade(), label = "sc")
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, com.coinportracker.ui.theme.Motion.fade(), label = "sc")
     val fg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.fade(), label = "sf")
     val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Text(label, style = MaterialTheme.typography.labelLarge, color = fg,
-        modifier = Modifier.pressScale(src).clip(RoundedCornerShape(10.dp)).background(bg).clickable(src, androidx.compose.material3.ripple(), onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
+        modifier = Modifier.pressScale(src, 0.95f)
+            .then(if (selected) Modifier.clip(RoundedCornerShape(12.dp)).background(bg) else Modifier.liquidGlass(RoundedCornerShape(12.dp), GlassTier.PILL))
+            .clickable(src, androidx.compose.material3.ripple(), onClick = onClick).padding(horizontal = 13.dp, vertical = 7.dp))
 }
 
 @Composable
@@ -162,11 +171,11 @@ fun WalletBadge(kind: com.coinportracker.onchain.AddressKind?) {
     if (n != null) NetworkDot(n, Modifier.size(36.dp)) else TokenIcon(null, "M", 36.dp)
 }
 
-/** Linha de agrupamento (rede/carteira): valor, participação e P&L, com barra de participação. */
+/** Linha de agrupamento (rede/carteira): cartão em vidro líquido com barra de participação e P&L. */
 @Composable
 fun BucketRow(h: HubState, title: String, sub: String?, valueUsd: Double, share: Double, pnl: java.math.BigDecimal?, icon: @Composable () -> Unit, onClick: () -> Unit) {
     val x = LocalExtra.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp)) {
+    CpCard(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), onClick = onClick, padding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon()
             Spacer(Modifier.width(12.dp))
@@ -177,12 +186,15 @@ fun BucketRow(h: HubState, title: String, sub: String?, valueUsd: Double, share:
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 160.dp)) {
                 FitText(h.money(valueUsd), style = MaterialTheme.typography.titleSmall)
-                if (pnl != null) FitText(h.signed(pnl), style = MaterialTheme.typography.labelMedium, color = changeColor(upOf(pnl)))
+                if (pnl != null) {
+                    Spacer(Modifier.height(2.dp))
+                    FitText(h.signed(pnl), style = MaterialTheme.typography.labelMedium, color = changeColor(upOf(pnl)))
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(x.cardHigh)) {
-            Box(Modifier.fillMaxWidth(share.toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)))
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(x.innerCard)) {
+            Box(Modifier.fillMaxWidth(share.toFloat().coerceIn(0.02f, 1f)).fillMaxHeight().clip(androidx.compose.foundation.shape.CircleShape).background(x.accent.copy(alpha = 0.85f)))
         }
     }
 }

@@ -125,8 +125,13 @@ class PortfolioHub(private val c: AppContainer, scope: CoroutineScope) {
         val investedUsd = s.invested?.takeIf { it.signum() > 0 }?.let { inv ->
             if (s.investedCurrency == Currency.USD) inv else fx?.takeIf { it.signum() > 0 }?.let { Decimals.div(inv, it) }
         }
+        val liveSol = prices["coingecko:solana"]?.usd?.takeIf { !it.isNaN() && !it.isInfinite() && it > 0 }
+        val liveStakes = stakes.map { st ->
+            val rUsd = liveSol?.let { st.rewardsSol * it } ?: st.rewardsUsd
+            st.copy(rewardsUsd = rUsd)
+        }
         val yieldByGroup = HashMap<String, BigDecimal>()
-        for (st in stakes) st.rewardsUsd?.takeIf { it > 0 && !it.isNaN() && !it.isInfinite() }?.let { yieldByGroup.merge("staked:solana", BigDecimal.valueOf(it)) { a, b -> a.add(b, Decimals.MC) } }
+        for (st in liveStakes) st.rewardsUsd?.takeIf { it > 0 && !it.isNaN() && !it.isInfinite() }?.let { yieldByGroup.merge("staked:solana", BigDecimal.valueOf(it)) { a, b -> a.add(b, Decimals.MC) } }
         val pnl = HoldingsPnlCalc.compute(agg.assets, emptyMap(), emptyMap(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, if (s.useEstimatedCost) est else emptyMap(),
             investedUsd = investedUsd, yieldUsd = yieldByGroup)
         val userCost = emptyMap<String, CostBasisEntity>()
@@ -142,6 +147,6 @@ class PortfolioHub(private val c: AppContainer, scope: CoroutineScope) {
 
         val asOf = HashMap<String, Long>(i.holdings.size)
         for (e in i.holdings) asOf[com.coinportracker.position.PositionAggregator.holdingAsOfKey(e.walletId, e.network, e.tokenKey)] = e.updatedAt
-        return HubState(true, s, fx, agg, pnl, wallets, userCost, ledgerAsset, BigDecimal.ZERO, ps.assets.mapValues { it.value.symbol }, stakes, est, asOf)
+        return HubState(true, s, fx, agg, pnl, wallets, userCost, ledgerAsset, BigDecimal.ZERO, ps.assets.mapValues { it.value.symbol }, liveStakes, est, asOf)
     }
 }

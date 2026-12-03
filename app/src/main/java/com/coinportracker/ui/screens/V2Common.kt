@@ -23,6 +23,10 @@ import com.coinportracker.onchain.AssetGroup
 import com.coinportracker.portfolio.AssetResult
 import com.coinportracker.ui.components.*
 import com.coinportracker.ui.theme.LocalExtra
+import com.coinportracker.ui.theme.GlassTier
+import com.coinportracker.ui.theme.liquidGlass
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -34,16 +38,26 @@ fun HubState.signed(usd: Double?): String = Fmt.signedMoney(conv(usd), currency,
 fun HubState.price(usd: Double?): String = Fmt.price(conv(usd), currency, false)
 fun HubState.price(usd: BigDecimal?): String = Fmt.price(conv(usd), currency, false)
 fun HubState.compact(usd: Double?): String = if (hide) Fmt.MASK else Fmt.compact(conv(usd), currency)
-fun pctOf(d: Double?): String = if (d == null || d.isNaN()) "—" else Fmt.pct(BigDecimal.valueOf(d).setScale(2, RoundingMode.HALF_EVEN))
+fun pctOf(d: Double?): String = if (d == null || !d.isFinite()) "—" else Fmt.pct(BigDecimal.valueOf(d).setScale(2, RoundingMode.HALF_EVEN))
 /** Sentido de um valor exibido com 2 casas: o que arredonda para zero ("0,00") fica neutro (cinza, sem seta). */
-fun upOf(d: Double?): Boolean? = when { d == null || d.isNaN() -> null; d >= 0.005 -> true; d <= -0.005 -> false; else -> null }
+fun upOf(d: Double?): Boolean? = if (d == null || !d.isFinite()) null else upOf(BigDecimal.valueOf(d))
 fun upOf(d: BigDecimal?): Boolean? = when { d == null -> null; else -> d.setScale(2, RoundingMode.HALF_EVEN).signum().let { if (it > 0) true else if (it < 0) false else null } }
 
-/** Barra superior das telas internas: voltar + título, sem elevação. */
+/** Barra superior das telas internas: voltar em pílula de vidro + título, sem elevação. */
 @Composable
 fun V2TopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar") } else Spacer(Modifier.width(12.dp))
+    Row(Modifier.fillMaxWidth().statusBarsPadding().height(60.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            Box(
+                Modifier.size(38.dp)
+                    .liquidGlass(CircleShape, GlassTier.PILL)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar", Modifier.size(19.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+        } else Spacer(Modifier.width(4.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         actions()
     }
@@ -54,7 +68,15 @@ enum class RowMetric { CHANGE_24H, PNL }
 
 @Composable
 fun AssetRow(h: HubState, a: AssetGroup, r: AssetResult?, metric: RowMetric, onClick: () -> Unit, spinFirst: Boolean = true) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val src = remember { MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth()
+            .pressScale(src, 0.985f)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(src, androidx.compose.material3.ripple(), onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(Modifier.sharedKey("icon:" + a.key)) { TokenIcon(a.iconUrl, a.symbol, 42.dp, a.networks.firstOrNull(), showBadge = a.networks.isNotEmpty()) }
         Spacer(Modifier.width(12.dp))
         // esquerda: símbolo (+ selos) e o preço com a variação 24 h — o preço nunca divide espaço com a quantidade
@@ -92,8 +114,18 @@ fun AssetRow(h: HubState, a: AssetGroup, r: AssetResult?, metric: RowMetric, onC
 
 @Composable
 fun Tag(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(LocalExtra.current.cardHigh).padding(horizontal = 6.dp, vertical = 2.dp))
+    val x = LocalExtra.current
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(x.innerCard)
+            .border(0.75.dp, x.cardBorder, RoundedCornerShape(8.dp))
+            .padding(horizontal = 7.dp, vertical = 2.5.dp),
+    )
 }
 
 @Composable

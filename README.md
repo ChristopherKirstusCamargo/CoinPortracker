@@ -1,195 +1,132 @@
 # CoinPortracker
 
-**Portfólio de criptomoedas privado e somente leitura, no seu Android.** Kotlin · Jetpack Compose · versão final **9.0.0**
+**Portfólio cripto privado, somente leitura (watch-only) e open source para Android.**
+Kotlin · Jetpack Compose · **v10.0.0** (Liquid Glass & Precisão de P&L)
 
 > 🇺🇸 [English](#english)
 
-## Por que este app existe
+---
 
-O CoinPortracker nasceu para acompanhar todas as carteiras de cripto num só lugar **sem entregar chaves nem dados a terceiros**. Os rastreadores populares pedem conta, enviam o patrimônio para servidores de outra empresa, mostram anúncios ou pedem para "conectar a carteira". Este projeto faz o contrário:
+## O que é o CoinPortracker
 
-- **Watch-only:** você informa só endereços públicos. O app nunca pede frase-semente, chave privada ou assinatura, e não consegue mover fundos.
-- **Local-first:** tudo fica cifrado no próprio aparelho. Não existe conta, servidor próprio, anúncio ou telemetria.
-- **Direto da fonte:** saldos, histórico e staking vêm de endpoints públicos das blockchains, pela internet, em HTTPS.
-- **Visual próprio:** preto e branco, minimalista, com verde e vermelho só para alta e queda.
+O **CoinPortracker** acompanha todas as suas carteiras, redes e posições de staking em um só lugar — **sem conta, sem nuvem, sem anúncios e sem nunca pedir frase-semente ou chave privada**.
 
-O desenvolvimento começou em 12/11/2026. O app passou por 1.0 (livro contábil e P&L), 2.0, 3.0 (valor real reconstruído da blockchain), 4.0 (receber, vídeo, Dev), 5.0 (animações, Rolagem de banner), 6.0.0 (Web Host, Atividade, backup completo) e 7.0.0 (saldo e cotação separados, vidro escuro). A **9.0.0** é a versão final: a Posição total soma um ativo em todas as carteiras e no stake, e o cartão quadrado aceita uma imagem ou um GIF do aparelho. O APK oficial foi assinado com uma chave de uso único, destruída depois da assinatura. Não há como publicar uma atualização com a mesma identidade. Quem instalou a 8.0.0 precisa exportar o backup, desinstalar e instalar a 9.0.0 — a assinatura diferente impede atualizar por cima.
+- **Watch-only de verdade:** você informa apenas endereços públicos. Chaves privadas e frases de 12/24 palavras são bloqueadas na entrada.
+- **Local-first e cifrado:** tudo fica armazenado localmente com **SQLCipher (AES-256)** protegido pelo **Android Keystore**.
+- **Direto da blockchain:** saldos, histórico on-chain, preços e staking vêm de endpoints públicos via HTTPS.
+- **Visual Liquid Glass (v10):** superfícies translúcidas em camadas com bordas especulares direcionais, dock flutuante com lente líquida, grade bento e gráficos cúbicos suaves — inspirado em **iOS Liquid Glass**, **One UI 8**, **Android Material 3 Expressive**, **Phantom**, **Trust Wallet**, **Uniswap** e **Trezor**.
 
-## Funcionalidades
+---
+
+## Novidades da versão 10.0.0
+
+### Precisão de P&L, Lucro, Perda e Números
+- **Staking ao vivo no Resultado real:** recompensas de SOL em stake agora são valorizadas pela cotação ao vivo de SOL (em vez de preço histórico fixo), mantendo `Resultado = valor atual − investido − rendimentos` consistente em todas as telas.
+- **Gráfico reconciliado com o Resultado real:** a curva do gráfico desconta os rendimentos de staking excluídos do P&L para terminar exatamente em `invested + result`, evitando sinais contraditórios entre curva e destaque.
+- **Moeda consistente nos gráficos (`BRL` × `USD`):** séries rebased em reais nunca exibem prefixo `US$` ao alternar a moeda ou arrastar o gráfico.
+- **Desempenho por período dinâmico:** no Início, alternar entre `1D`, `1S`, `1M`, `1A` e `Tudo` atualiza o destaque com o ganho de mercado do período (e TWR %) junto ao resumo `Total vs investido`.
+- **Precisão sub-intervalo no motor histórico:** `HistoryEngine` subdivide intervalos nos instantes exatos de depósitos, saques e swaps para capturar corretamente a variação de preço pós-movimento sem gerar ganho fantasma.
+- **Rateio por ativo, carteira e rede:** cálculo de preço médio em posições com staking descontando recompensas, P&L proporcional por carteira e por rede no rateio, e inclusão do custo realizado de swaps no denominador do retorno total.
+- **Inspeção interativa (scrub) em Lucro e prejuízo:** arrastar sobre o gráfico na tela dedicada exibe data, valor, P&L no ponto e retorno percentual.
+- **Correções de formatação e Web Host:** proteção contra `NaN`/`Infinity`, sinais e rótulos dinâmicos (`Lucro` / `Perda` / `Resultado` alinhados ao arredondamento bancário de 2 casas) e correção do APR de staking no `WebSnapshot` (sem multiplicação indevida por 100×).
+
+### Design Liquid Glass & UX Moderna
+- **Sistema `Glass.kt`:** quatro níveis de vidro (`HERO`, `CARD`, `INNER`, `PILL`) com gradientes translúcidos, reflexo superior e bordas especulares direcionais sem desfoque sobre o texto.
+- **Três temas refinados:** **Escuro** (Obsidian Glass), **Preto** (OLED Smoked Glass) e **Claro** (Porcelana One UI 8), além de aura atmosférica sutil por sentimento (alta/queda) que respeita o modo de baixo consumo.
+- **Dock flutuante Liquid Glass:** barra inferior suspensa com lente líquida animada por mola expressiva.
+- **Gráficos e rosca evoluídos:** curvas cúbicas suaves em `LineChart` e `PnlChart`, preenchimentos em degradê, marcador de scrub com halo e `Donut` com paleta fintech de 10 cores.
+- **Cartões e listas modernos:** grade bento com altura uniforme, `InsetGlassGroup` para listas de ativos, botões de ação estilo Phantom e rótulos claros em todo o app.
+
+---
+
+## Funcionalidades principais
 
 | Área | O que faz |
 |---|---|
-| **Início** | Patrimônio total, variação 24 h, resultado real (quanto você pagou × quanto vale), gráfico 1D/1S/1M/1A/Tudo, maiores altas e quedas, banner com GIF ou foto. |
-| **Carteiras** | Cole um endereço público e o app descobre saldos e tokens em Bitcoin, Solana, Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Litecoin, Dogecoin, Tron, XRP, Cardano, TON, Stellar, Cosmos, Near, Sui e Aptos. Carteiras manuais e de corretora também. |
-| **Lucro e prejuízo** | Realizado, não realizado e rendimentos separados; preço médio estimado pela blockchain (editável); custo médio ou FIFO; BRL e USD. |
-| **Staking** | Contas de stake de SOL lidas da blockchain, com recompensas por época em SOL e na sua moeda, e APR. |
-| **Posição total** | Em Ativos, um toque no ativo soma o saldo livre, o stake nativo e as outras carteiras. A quantidade mostra no máximo 1 casa, truncada para baixo. Staking líquido só entra se já houver taxa verificada. O cartão quadrado aceita imagem ou GIF do aparelho; o GIF sai animado. Sem endereço, e o valor em moeda fica desligado por padrão. |
-| **Atividade** | Entradas, saídas, swaps, rendimentos e movimentos entre suas contas, com busca, filtros e o estado de leitura de cada rede. |
-| **Contábil** | Operações manuais (compra, venda, swap, transferência, staking, airdrop…), histórico de edições, importação/exportação CSV/JSON, informe de rendimentos com regras fiscais editáveis. |
-| **Alertas e metas** | Alertas de preço e patrimônio processados no aparelho; metas de valor ou quantidade. |
-| **Banner e Rolagem** | Até 200 GIFs e 200 fotos, seletor por toque, melhoria de resolução local (sem nuvem). |
-| **Compartilhar** | Cartão monocromático do portfólio, só com % por padrão. |
-| **Receber** | QR offline do seu endereço para cada rede do portfólio. |
-| **Web Host** | O portfólio no navegador do computador, na mesma rede Wi-Fi, somente leitura, com pareamento por QR. |
-| **Backup** | Backup completo cifrado e restauração que não apaga nada. |
-| **Proteção** | Banco cifrado, bloqueio por biometria/PIN, proteção de tela, ocultar saldos. |
-| **Avançado (Dev)** | Fontes RPC/indexador e de preço com ordem e teste, redes EVM e tokens personalizados, timeouts e diagnóstico. |
+| **Início** | Patrimônio total com dígitos em rolo (`SlotText`), variação 24 h, pílula de Resultado real, ações rápidas, gráfico interativo (`1D`–`Tudo`), maiores altas/quedas e banner com GIF/vídeo/foto. |
+| **Ativos & Posição total** | Lista agrupada por ativo, rede, carteira e ocultos; toque para abrir preço médio, histórico e a **Posição total** (soma saldo livre, stake nativo e outras carteiras + cartão quadrado 1080×1080 com GIF). |
+| **Lucro e prejuízo** | Resultado real (principal × valor atual), scrub no gráfico, reconciliação com staking (`Total c/ staking`), lucro máximo, devolvido, maior queda, desempenho por período e por ativo. |
+| **Análise** | Rosca interativa por ativo, rede e carteira, melhores/piores ativos desde a compra e resumo de staking. |
+| **Carteiras** | Suporte watch-only para **Bitcoin, Solana, Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Litecoin, Dogecoin, Tron, XRP, Cardano, TON, Stellar, Cosmos, Near, Sui e Aptos**, além de carteiras manuais. |
+| **Atividade** | Histórico on-chain classificado (entradas, saídas, swaps, rendimentos e transferências entre contas próprias), busca e filtros. |
+| **Contábil** | Livro de operações manuais, importação/exportação CSV/JSON e informe fiscal com regras editáveis. |
+| **Web Host** | Painel somente leitura no navegador pela rede Wi-Fi local com pareamento por QR/código. |
+| **Segurança & Backup** | SQLCipher + Android Keystore, bloqueio por biometria/PIN, proteção de tela, ocultar saldos e backup completo `.cptbk` cifrado (AES-256-GCM + PBKDF2). |
 
-## Instalar pelo APK
+---
 
-A 9.0.0 é a versão final. O APK da release foi assinado com uma chave criada só para essa build e destruída em seguida. O certificado público (SHA-256 e SHA-1) está na [release v9.0.0](../../releases/tag/v9.0.0). Um APK com outro certificado não é o original, e ninguém pode emitir uma atualização com essa mesma assinatura.
+## Instalar pelo APK (v10.0.0)
 
-**Quem já usa a 8.0.0 (ou uma versão anterior):** a assinatura mudou, então o Android não atualiza por cima. Faça assim:
+> [!IMPORTANT]
+> O APK oficial da **10.0.0** foi assinado com uma chave RSA 4096 de uso único, destruída após a assinatura. Se você já usa a **9.0.0** ou anterior, exporte o backup completo criptografado, desinstale a versão antiga, instale a **10.0.0** e restaure o backup.
 
-1. Em **Ajustes › Segurança e privacidade**, exporte o **backup completo criptografado** e guarde o arquivo e a senha.
-2. Desinstale a versão que está no aparelho.
-3. Instale a 9.0.0 como abaixo.
-4. Restaure o backup. A restauração acrescenta o que falta e não apaga o que já estiver no aparelho.
+1. Baixe [`release/CoinPortracker.apk`](release/CoinPortracker.apk) (ou da release `v10.0.0`).
+2. **Confira o SHA-256 do arquivo** contra [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
+   ```text
+   b9b09dab184f1d1879e3e5c2c0e26d529bbedb0481b536c0dbfbfbe69ea9e7c1  CoinPortracker.apk
+   ```
+3. **Confira o certificado de assinatura** (`apksigner verify --print-certs CoinPortracker.apk`):
+   - **DN:** `CN=CoinPortracker 10.0.0, O=CoinPortracker, C=BR`
+   - **SHA-256:** `757c34951cbd4d983c2a485b71b61a71b62565f6e169d8cbef22af59b1545727`
+   - **SHA-1:** `1e771fb2d821c4bc7c15259411e1a7f88670a6f4`
+4. No Android **8.0+**, permita instalar apps desconhecidos se solicitado e conclua a instalação.
 
-**Instalação limpa** (Android **8.0** ou mais novo):
-
-1. Baixe `CoinPortracker.apk` da [release v9.0.0](../../releases/tag/v9.0.0).
-2. **Confira a integridade.** O SHA-256 do arquivo precisa ser o publicado nessa release e em [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
-   - Linux: `sha256sum CoinPortracker.apk`
-   - macOS: `shasum -a 256 CoinPortracker.apk`
-   - Windows (PowerShell): `Get-FileHash CoinPortracker.apk -Algorithm SHA256`
-   - No próprio celular: qualquer app de hash de arquivos.
-3. Confira também o certificado com `apksigner verify --print-certs` (ou um verificador de APK). Os fingerprints têm de ser os da release.
-4. Abra o APK. Se o Android pedir, permita **"Instalar apps desconhecidos"** para o navegador ou o gerenciador de arquivos.
-5. Toque em **Instalar** e abra o CoinPortracker.
-
-## Como usar
-
-### Primeiros passos
-1. Na Início, toque em **Adicionar carteira** e cole um endereço **público** (por exemplo, `bc1…`, `0x…` ou um endereço Solana). O app reconhece a rede sozinho.
-2. Aguarde a primeira leitura: saldos, preços e histórico aparecem em segundos.
-3. Opcional: em **Ajustes › Preço do portfólio**, informe quanto você pagou no total. A Início passa a mostrar o **resultado real**.
-
-### Início e gráfico
-- Toque nos períodos (1D a Tudo) para trocar o gráfico. O valor é reconstruído do histórico on-chain, então aportes não contam como lucro.
-- Toque duas vezes no saldo para ocultar ou mostrar os valores.
-- Toque no banner para escolher outro GIF ou foto da Rolagem.
-
-### Atividade
-- Abre já lendo o histórico. Puxe para baixo para ler de novo na hora.
-- Filtre por tipo (entradas, saídas, swaps, rendimentos, entre contas) ou busque por ativo, rede ou carteira.
-- Se uma rede falhar, o motivo aparece em português, com **Tentar de novo**.
-
-### Lucro e prejuízo
-- Mostra realizado, não realizado e rendimentos de staking separados, por período e por ativo.
-- O preço médio estimado pela blockchain pode ser corrigido no ativo. O método está em [docs/PNL_METHOD.md](docs/PNL_METHOD.md).
-
-### Web Host (painel no navegador)
-1. Celular e computador na mesma rede Wi-Fi.
-2. **Ajustes › Web Host › Ligar o painel.** Uma notificação fixa mostra que ele está ligado.
-3. No computador, abra o endereço mostrado (ex.: `http://192.168.0.10:8787/`) e digite o código de 8 caracteres. Em outro celular ou tablet, leia o QR.
-4. Toque em **Aprovar** no app ou na notificação.
-5. Para encerrar, toque em **Parar**. O painel também desliga sozinho depois de 1 h sem acessos (ajustável).
-
-O navegador só lê: nada pode ser alterado por ele. A conexão na rede local é **HTTP, sem criptografia**; use em redes de confiança. Para tráfego cifrado ou acesso de fora, há o Tailscale (opcional). Guia completo: [docs/WEBHOST.md](docs/WEBHOST.md).
-
-### Backup e restauração
-1. **Ajustes › Segurança e privacidade › Backup completo criptografado.**
-2. Crie uma senha (mínimo 8 caracteres) e escolha onde salvar o arquivo `.cptbk`. **Sem a senha, o backup não pode ser recuperado.**
-3. Para restaurar: **Restaurar backup**, escolha o arquivo e digite a senha. O app confere tudo, mostra um resumo e só então aplica.
-
-O backup leva carteiras, operações, histórico on-chain, staking, fotos e GIFs da Rolagem (com as cópias HD), banner, todos os ajustes, regras fiscais e configurações Dev. A restauração **não apaga nada**: só acrescenta o que falta, e os ajustes anteriores podem voltar com **Desfazer ajustes da restauração**. Ficam de fora a chave de API do CoinGecko e os aparelhos pareados do Web Host. Backups de versões antigas continuam abrindo.
-
-## Modelo de segurança
-
-| Camada | Proteção |
-|---|---|
-| Chaves | Nenhuma. O app é watch-only e recusa entradas com cara de segredo (frase de 12/24 palavras, chave privada, WIF). |
-| Dados no aparelho | SQLCipher (AES-256). A chave do banco é cifrada por uma chave não exportável do Android Keystore. |
-| Nuvem | Backup do Android e transferência entre aparelhos desligados. |
-| Rede | Só HTTPS para serviços públicos; texto puro proibido; CAs instaladas pelo usuário não são aceitas. Só endereços públicos saem do aparelho. |
-| Backup | AES-256-GCM em blocos com PBKDF2 (310.000 iterações) e SHA-256 por arquivo. A restauração não apaga nada. |
-| Web Host | Só rede local, só leitura, pareamento com aprovação, sessões com hash e expiração, limites de tentativas, CSP estrita, proteção contra CSRF e DNS rebinding. |
-| Privacidade | Sem telemetria, analytics, anúncios ou conta. |
-
-Detalhes: [SECURITY.md](SECURITY.md) e [docs/SECURITY.md](docs/SECURITY.md).
-
-## Limites
-
-- Os dados vêm de endpoints públicos gratuitos. Quando um deles limita ou cai, a leitura fica parcial e o app avisa qual rede falhou.
-- Algumas redes (Dogecoin, Stellar, Tron, XRP, Cardano, TON, Cosmos, Near, Sui, Aptos) mostram saldo, mas não têm histórico público gratuito na Atividade.
-- O preço médio estimado é uma estimativa a partir do preço da hora de cada entrada; pode ser corrigido à mão.
-- O Web Host usa HTTP na rede local. O nome `coinportracker.local` depende de a rede permitir multicast; o IP sempre funciona.
-- O app não substitui contador: o informe de rendimentos segue regras editáveis, sem garantia fiscal.
-- A 9.0.0 foi conferida pela compilação de release e pelo `apksigner` (esquema v2). A suíte completa de testes não entrou como critério desta publicação. Não houve auditoria externa nem teste em aparelho físico neste ambiente.
+---
 
 ## Compilar do código-fonte
 
-Requisitos: **JDK 17** e **Android SDK** (platform 35, build-tools 35).
+Requisitos: **JDK 17** e **Android SDK 35**.
 
 ```bash
-git clone <endereço deste repositório>
+git clone https://github.com/ChristopherKirstusCamargo/CoinPortracker.git
 cd CoinPortracker
 echo "sdk.dir=/caminho/para/android-sdk" > local.properties
-./gradlew testDebugUnitTest      # testes
-./gradlew assembleRelease        # APK em app/build/outputs/apk/release/
+./gradlew testDebugUnitTest      # suíte completa de testes unitários
+./gradlew assembleDebug          # APK de debug
+./gradlew assembleRelease        # APK de release (usa debug signing se não houver keystore.properties)
 ```
 
-Testes opcionais: `-Plive=true` (consultas reais às redes) e `-Pshots=true` (capturas de tela geradas na JVM).
+Testes opcionais: `-Plive=true` (consultas reais às redes) e `-Pshots=true` (renderização de capturas de tela na JVM).
 
-O APK oficial da 9.0.0 foi assinado fora do repositório, com uma chave de uso único que não foi commitada e foi destruída depois. O `signingConfig` do projeto continua lendo `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) só se o arquivo existir na máquina de quem compila. Sem ele, um release local sai com a chave de debug e **não** é o APK oficial. Keystores e senhas estão no `.gitignore` e não entram no histórico.
+---
 
-Os arquivos binários do projeto (fontes Inter, ícones, GIF padrão, modelos de super-resolução, listas de tokens e o `gradle-wrapper.jar`) estão no repositório; tamanhos e SHA-256 de cada um ficam em [docs/BINARY_ASSETS.md](docs/BINARY_ASSETS.md).
+## Documentação
 
-**Stack:** Kotlin 2.1, Compose BOM 2024.12, Material 3, Room 2.6 + SQLCipher 4.6, DataStore, WorkManager, OkHttp 4.12, kotlinx.serialization, Coil 2.7, Media3 1.6, ZXing 3.5, LiteRT e androidx.biometric. Sem Firebase, sem SDK de analytics. O Web Host usa um servidor HTTP próprio, sem dependências novas.
+- [Design Liquid Glass (v10)](docs/DESIGN_V10.md)
+- [Método do P&L](docs/PNL_METHOD.md)
+- [Arquitetura](docs/ARCHITECTURE.md)
+- [APIs e limites](docs/APIS.md)
+- [Segurança](docs/SECURITY.md) & [SECURITY.md](SECURITY.md)
+- [Web Host](docs/WEBHOST.md)
+- [Regras fiscais](docs/TAX_RULES.md)
+- [Super-resolução local](docs/SUPER_RESOLUTION.md)
+- [Ativos binários](docs/BINARY_ASSETS.md)
+- [Changelog completo](CHANGELOG.md)
 
-**Documentação:** [arquitetura](docs/ARCHITECTURE.md) · [APIs e limites](docs/APIS.md) · [segurança](docs/SECURITY.md) · [Web Host](docs/WEBHOST.md) · [método do P&L](docs/PNL_METHOD.md) · [regras fiscais](docs/TAX_RULES.md) · [super-resolução](docs/SUPER_RESOLUTION.md) · [CHANGELOG](CHANGELOG.md)
-
-## Licença
-
-[Apache-2.0](LICENSE).
+**Licença:** [Apache-2.0](LICENSE)
 
 ---
 
 ## English
 
-**CoinPortracker** is a private, **watch-only** crypto portfolio tracker for Android. It exists to follow every wallet in one place without handing keys or data to third parties, with a black-and-white minimalist design. You paste public addresses; the app reads balances, history and staking directly from public blockchain endpoints over HTTPS and keeps everything encrypted on the phone (SQLCipher + Android Keystore). No account, no ads, no telemetry, no backend. Version **9.0.0** is the final release. It adds a per-asset total (wallets, native stake, and liquid staking only when a verified conversion rate already exists) and a square share card that can use a photo or an animated GIF from the device. Amounts on that screen and on the card show at most one decimal, truncated downward. The official APK was signed with a one-time key that was destroyed after signing, so no later build can carry the same signature. Anyone on 8.0.0 must export a full backup, uninstall, install 9.0.0 and restore: Android will not upgrade across the signature change.
+**CoinPortracker** is a private, **watch-only**, open-source crypto portfolio tracker for Android built with Kotlin and Jetpack Compose (**v10.0.0**).
 
-### Features
-- Automatic multi-chain portfolio: Bitcoin, Solana, Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Litecoin, Dogecoin, Tron, XRP, Cardano, TON, Stellar, Cosmos, Near, Sui and Aptos.
-- Real value-over-time chart rebuilt from on-chain history, plus real P&L (what you paid vs. what it is worth).
-- Realized, unrealized and staking income kept apart, with on-chain cost estimates you can edit.
-- SOL staking rewards per epoch.
-- Activity feed with per-network read status, search and filters.
-- Manual ledger with CSV/JSON import/export and an editable tax report.
-- Price and portfolio alerts, goals, a GIF/photo banner, a share card and an offline receive QR.
-- **Web Host:** a read-only dashboard in your computer's browser on the same Wi-Fi, with QR pairing.
-- **Full encrypted backup** with non-destructive restore.
+- **Watch-only & Local-first:** paste public addresses only; private keys and seed phrases are rejected. All data stays encrypted locally using SQLCipher (AES-256) and Android Keystore. No account, no ads, no telemetry.
+- **v10.0.0 Liquid Glass Design:** layered translucent surfaces with directional specular borders, floating Liquid Glass dock with animated lens, uniform bento grids, smooth cubic spline charts, and a curated 10-color fintech Donut palette across Dark (Obsidian Glass), Black (OLED Smoked Glass), and Light (One UI 8 Porcelain) themes.
+- **v10.0.0 P&L & Math Fixes:** live SOL valuation for staking rewards, chart-to-Real-P&L yield reconciliation, consistent BRL/USD chart currency formatting, dynamic timeframe headlines, sub-interval movement tracking in `HistoryEngine`, principal-only staking average cost, proportional wallet/network P&L allocation, interactive P&L chart scrubbing, `NaN`/`Infinity`/rounding sign guards, and `WebSnapshot` APR formatting fix.
 
-### Install
-1. On Android 8.0+, download `CoinPortracker.apk` from the [v9.0.0 release](../../releases/tag/v9.0.0).
-2. Check the file SHA-256 against the release notes and [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256).
-3. Check the signing certificate fingerprints (SHA-256 and SHA-1) against the same release. A different certificate is not this build.
-4. If you already have 8.0.0 or earlier: export the encrypted full backup, uninstall, install 9.0.0, then restore.
-5. Allow "Install unknown apps" if asked, then install.
+### Install & Verify (v10.0.0)
+- **APK:** [`release/CoinPortracker.apk`](release/CoinPortracker.apk)
+- **APK SHA-256:** `b9b09dab184f1d1879e3e5c2c0e26d529bbedb0481b536c0dbfbfbe69ea9e7c1`
+- **Signing Cert SHA-256:** `757c34951cbd4d983c2a485b71b61a71b62565f6e169d8cbef22af59b1545727`
+- **Signing Cert SHA-1:** `1e771fb2d821c4bc7c15259411e1a7f88670a6f4`
 
-### Web Host
-1. Go to **Settings › Web Host › Ligar o painel**.
-2. Open the shown address (e.g. `http://192.168.0.10:8787/`) on a computer on the same Wi-Fi.
-3. Type the 8-character one-time code, then approve on the phone.
+If upgrading from **9.0.0** or earlier, export an encrypted full backup first, uninstall the old app, install **10.0.0**, and restore.
 
-The dashboard is read-only and served only to the local network. Pairing is code-based and approved on the phone. Sessions use hashed, expiring tokens and can be revoked, and there is rate limiting and lockout, plus CSP and CSRF/DNS-rebinding defenses. The LAN connection is **plain HTTP (not encrypted)** and is labeled as such. Optional Tailscale gives you an encrypted path. See [docs/WEBHOST.md](docs/WEBHOST.md).
-
-### Backup
-**Settings › Security › Backup completo criptografado** creates a password-protected `.cptbk` file (AES-256-GCM, PBKDF2 310k iterations, per-file SHA-256). It covers wallets, history, staking, banner media, all settings, tax rules and developer config. Restore shows a summary first and never deletes existing data. The CoinGecko API key and Web Host paired devices are excluded.
-
-### Limits
-- Data comes from free public endpoints and can be partial when they rate-limit; the app reports which network failed.
-- Several chains show balances without public activity history.
-- LAN Web Host traffic is unencrypted HTTP.
-- The 9.0.0 release was checked with a release build and `apksigner` (v2 scheme). The full unit-test suite was not a gate for this publication. There was no external audit and no physical-device testing in this environment.
-
-### Build
-JDK 17 + Android SDK 35, then:
-
+### Build & Test
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew assembleRelease
 ```
 
-The official 9.0.0 APK was signed with a one-time key that was destroyed and was never committed. A local `assembleRelease` without `keystore.properties` is debug-signed and is not the official APK. Licensed under [Apache-2.0](LICENSE).
+Licensed under [Apache-2.0](LICENSE).

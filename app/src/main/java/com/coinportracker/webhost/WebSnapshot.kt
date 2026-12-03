@@ -84,7 +84,7 @@ object WebSnapshot {
         val items = h.stakes.map { st ->
             "{\"account\":${s(walletAddressShort(st.account))},\"principal\":${s(Fmt.qty(BigDecimal.valueOf(st.principalSol), h.hide) + " SOL")}," +
                 "\"rewards\":${s(Fmt.qty(BigDecimal.valueOf(st.rewardsSol), h.hide) + " SOL")},\"rewardsValue\":${s(h.money(st.rewardsUsd))}," +
-                "\"apr\":${s(st.aprPct?.let { Fmt.pctD(it, signed = false) } ?: "—")},\"complete\":${st.complete},\"epochs\":${st.epochs.size}}"
+                "\"apr\":${s(st.aprPct?.let { Fmt.pct(BigDecimal.valueOf(it), signed = false) } ?: "—")},\"complete\":${st.complete},\"epochs\":${st.epochs.size}}"
         }
         return "{\"total\":${s(h.money(h.stakingYieldUsd()))},\"items\":${arr(items)}}"
     }

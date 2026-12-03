@@ -62,30 +62,26 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.coinportracker.onchain.Network
 import com.coinportracker.ui.theme.LocalExtra
+import com.coinportracker.ui.theme.liquidGlass
 
 /**
- * Superfície de vidro: grafite translúcido, borda fina, brilho no topo e sombra curta.
- * Sem desfoque em cada cartão — isso borra o texto e custa GPU. O vidro aqui é camada, não blur.
+ * Superfície Liquid Glass: vidro translúcido em camadas, borda especular direcional,
+ * brilho sutil no topo e sombra curta. Sem blur sobre o texto.
  */
 @Composable
-fun CpCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) {
-    val x = LocalExtra.current
-    val shape = RoundedCornerShape(22.dp)
+fun CpCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    padding: PaddingValues = PaddingValues(18.dp),
+    accentTint: Color = Color.Unspecified,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(26.dp)
     val src = remember { MutableInteractionSource() }
-    val dark = x.isDark
     Column(
         modifier.fillMaxWidth()
-            .then(if (dark) Modifier.shadow(8.dp, shape, ambientColor = Color.Black.copy(alpha = 0.45f), spotColor = Color.Black.copy(alpha = 0.30f)) else Modifier)
             .then(if (onClick != null) Modifier.pressScale(src, 0.985f) else Modifier)
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(
-                if (dark) Color(0xFF171717).copy(alpha = 0.94f) else x.card,
-                if (dark) Color(0xFF101010).copy(alpha = 0.90f) else x.card,
-            )))
-            .drawBehind {
-                if (dark) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent), endY = size.height * 0.42f))
-            }
-            .border(BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.10f) else x.cardBorder), shape)
+            .liquidGlass(shape, com.coinportracker.ui.theme.GlassTier.CARD, accentTint)
             .then(if (onClick != null) Modifier.clickable(src, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
             .animateContentSize(com.coinportracker.ui.theme.Motion.spatial()).padding(padding),
         content = content,
@@ -137,14 +133,26 @@ fun NetworkDot(n: Network, modifier: Modifier = Modifier.size(16.dp)) {
         loading = { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(5.dp)).background(Color(n.color).copy(alpha = 0.5f))) })
 }
 
-/** Selo de variação: ▲ verde / ▼ vermelho (as únicas cores do app). */
+/** Selo de variação: cápsula translúcida com borda luminosa (▲ verde / ▼ vermelho). */
 @Composable
 fun ChangePill(text: String, up: Boolean?, modifier: Modifier = Modifier, filled: Boolean = true) {
     val x = LocalExtra.current
     val c = when (up) { true -> x.gain; false -> x.loss; null -> MaterialTheme.colorScheme.onSurfaceVariant }
     val arrow = when (up) { true -> "▲ "; false -> "▼ "; null -> "" }
-    FitText(arrow + text, color = c, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), minScale = 0.7f,
-        modifier = modifier.then(if (filled) Modifier.clip(RoundedCornerShape(8.dp)).background(c.copy(alpha = 0.12f)).padding(horizontal = 7.dp, vertical = 3.dp) else Modifier))
+    FitText(
+        arrow + text,
+        color = c,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        minScale = 0.7f,
+        modifier = modifier.then(
+            if (filled) Modifier
+                .clip(CircleShape)
+                .background(c.copy(alpha = if (x.isDark) 0.14f else 0.11f))
+                .border(0.8.dp, c.copy(alpha = if (x.isDark) 0.28f else 0.22f), CircleShape)
+                .padding(horizontal = 9.dp, vertical = 4.dp)
+            else Modifier
+        ),
+    )
 }
 
 @Composable
@@ -183,16 +191,31 @@ internal fun sparkRange(lo: Double, hi: Double, minRel: Double = 0.03): Pair<Dou
     return r.lo to (r.span.takeIf { it > 0 } ?: 1.0)
 }
 
-/** Botão de ação redondo (fila de ações estilo Phantom). */
+/** Botão de ação em vidro líquido (fila de ações estilo Phantom / Trust Wallet). */
 @Composable
 fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val src = remember { MutableInteractionSource() }
-    Column(modifier.pressScale(src).clip(RoundedCornerShape(16.dp)).clickable(src, null, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(if (compact) 48.dp else 52.dp).clip(RoundedCornerShape(16.dp)).background(LocalExtra.current.cardHigh), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (compact) 20.dp else 22.dp))
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Column(
+        modifier
+            .pressScale(src, 0.94f)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(src, null, role = androidx.compose.ui.semantics.Role.Button) {
+                if (com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(if (compact) 50.dp else 54.dp)
+                .liquidGlass(RoundedCornerShape(18.dp), com.coinportracker.ui.theme.GlassTier.PILL),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (compact) 21.dp else 23.dp))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(7.dp))
         Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp), contentAlignment = Alignment.Center) {
             FitText(label, style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, minScale = 0.7f)
@@ -200,44 +223,78 @@ fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier
     }
 }
 
-/** Chips de intervalo (1D/1S/1M/1A/Tudo). */
+/** Chips de intervalo (1D/1S/1M/1A/Tudo) em trilho de vidro. */
 @Composable
 fun <T> RangeChips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    val x = LocalExtra.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Row(
+        modifier.fillMaxWidth()
+            .liquidGlass(RoundedCornerShape(16.dp), com.coinportracker.ui.theme.GlassTier.INNER)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
         val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
-        val padH = when { fs > 1.6f -> 5.dp; fs > 1.15f -> 8.dp; else -> 14.dp }
+        val padH = when { fs > 1.6f -> 5.dp; fs > 1.15f -> 8.dp; else -> 13.dp }
         options.forEach { o ->
             val sel = o == selected
             val bg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, com.coinportracker.ui.theme.Motion.fade(), label = "rc")
             val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.fade(), label = "rf")
             val src = remember { MutableInteractionSource() }
-            Text(label(o), style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false,
-                modifier = Modifier.pressScale(src).clip(RoundedCornerShape(10.dp)).drawBehind { drawRect(bg) }
+            Text(
+                label(o),
+                style = MaterialTheme.typography.labelLarge,
+                color = fg,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .pressScale(src, 0.95f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .drawBehind {
+                        drawRect(bg)
+                        if (sel) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (x.isDark) 0.14f else 0.22f), Color.Transparent), endY = size.height * 0.55f))
+                    }
                     .semantics { this.selected = sel; this.role = androidx.compose.ui.semantics.Role.Tab }
-                    .clickable(src, androidx.compose.material3.ripple()) { onSelect(o) }.padding(horizontal = padH, vertical = 7.dp))
+                    .clickable(src, androidx.compose.material3.ripple()) {
+                        if (!sel && com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        onSelect(o)
+                    }
+                    .padding(horizontal = padH, vertical = 7.dp),
+            )
         }
     }
 }
 
-/** Abas segmentadas: o indicador é desenhado na mesma linha dos rótulos (largura = total / n), então nunca desalinha. */
+/** Abas segmentadas em vidro líquido: lente deslizante alinhada ao conjunto de rótulos. */
 @Composable
 fun <T> Segments(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val x = LocalExtra.current
     val n = options.size.coerceAtLeast(1)
     val idx = options.indexOf(selected).coerceAtLeast(0)
-    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), com.coinportracker.ui.theme.Motion.spatial(), label = "seg")
-    val ind = x.card
-    val border = x.cardBorder
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(x.cardHigh).padding(3.dp).drawBehind {
-        val w = size.width / n
-        val r = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx())
-        drawRoundRect(ind, topLeft = Offset(pos * w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = r)
-        drawRoundRect(border, topLeft = Offset(pos * w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = r, style = Stroke(1.dp.toPx()))
-    }) {
+    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), spring(dampingRatio = 0.80f, stiffness = 480f), label = "seg")
+    val ind = if (x.isDark) x.cardHigh else Color.White
+    val borderTop = x.glassBorderTop
+    val borderBottom = x.glassBorderBottom
+    Row(
+        modifier.fillMaxWidth()
+            .liquidGlass(RoundedCornerShape(18.dp), com.coinportracker.ui.theme.GlassTier.INNER)
+            .padding(3.dp)
+            .drawBehind {
+                val w = size.width / n
+                val r = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())
+                val tl = Offset(pos * w, 0f)
+                val sz = androidx.compose.ui.geometry.Size(w, size.height)
+                drawRoundRect(ind, topLeft = tl, size = sz, cornerRadius = r)
+                drawRoundRect(
+                    Brush.linearGradient(listOf(borderTop, borderBottom), start = tl, end = Offset(tl.x + w, size.height)),
+                    topLeft = tl, size = sz, cornerRadius = r, style = Stroke(0.9.dp.toPx()),
+                )
+            },
+    ) {
         options.forEach { o ->
             val sel = o == selected
             val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.fade(), label = "sf")
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).clickable { onSelect(o) }.padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { onSelect(o) }.padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
                 Text(label(o), style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }

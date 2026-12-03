@@ -77,10 +77,20 @@ fun LineChart(xs: LongArray, ys: FloatArray, color: Color, modifier: Modifier, o
             val padX = 10.dp.toPx()
             fun px(i: Int) = if (n <= 1) padX else padX + i * (size.width - 2 * padX) / (n - 1)
             fun py(i: Int) = top + usable - (ys[i] - lo) / range * usable
-            for (i in 0 until n) { val x = px(i); val y = py(i); if (i == 0) { path.moveTo(x, y); area.moveTo(x, size.height); area.lineTo(x, y) } else { path.lineTo(x, y); area.lineTo(x, y) } }
+            for (i in 0 until n) {
+                val x = px(i); val y = py(i)
+                if (i == 0) {
+                    path.moveTo(x, y); area.moveTo(x, size.height); area.lineTo(x, y)
+                } else {
+                    val x0 = px(i - 1); val y0 = py(i - 1)
+                    val cx = (x0 + x) * 0.5f
+                    path.cubicTo(cx, y0, cx, y, x, y)
+                    area.cubicTo(cx, y0, cx, y, x, y)
+                }
+            }
             if (n > 0) { area.lineTo(px(n - 1), size.height); area.close() }
-            val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), top, size.height)
-            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0.04f), color.copy(alpha = 0f)), top, size.height)
+            val stroke = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
             onDrawBehind {
                 if (n < 2) return@onDrawBehind
@@ -91,29 +101,30 @@ fun LineChart(xs: LongArray, ys: FloatArray, color: Color, modifier: Modifier, o
                 val s = scrub
                 if (s >= 0) {
                     val x = px(s); val y = py(s)
-                    drawLine(guide, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx(), pathEffect = dash)
-                    drawCircle(color.copy(alpha = 0.25f), 9.dp.toPx(), Offset(x, y))
-                    drawCircle(color, 4.5.dp.toPx(), Offset(x, y))
+                    drawLine(Brush.verticalGradient(listOf(Color.Transparent, guide, Color.Transparent)), Offset(x, 0f), Offset(x, size.height), 1.2.dp.toPx(), pathEffect = dash)
+                    drawCircle(color.copy(alpha = 0.28f), 11.dp.toPx(), Offset(x, y))
+                    drawCircle(Color.White, 5.5.dp.toPx(), Offset(x, y))
+                    drawCircle(color, 3.8.dp.toPx(), Offset(x, y))
                 } else if (progress.value >= 1f) {
-                    drawCircle(color.copy(alpha = 0.22f), 7.dp.toPx(), Offset(px(n - 1), py(n - 1)))
-                    drawCircle(color, 3.5.dp.toPx(), Offset(px(n - 1), py(n - 1)))
+                    drawCircle(color.copy(alpha = 0.24f), 8.dp.toPx(), Offset(px(n - 1), py(n - 1)))
+                    drawCircle(color, 3.8.dp.toPx(), Offset(px(n - 1), py(n - 1)))
                 }
             }
         })
 }
 
-/** Rosca de alocação com entrada animada e destaque da fatia selecionada. */
+/** Rosca de alocação com entrada animada, pontas arredondadas e halo na fatia selecionada. */
 @Composable
 fun Donut(shares: FloatArray, colors: List<Color>, selected: Int, modifier: Modifier, track: Color) {
     val reduced = com.coinportracker.ui.theme.LocalReducedMotion.current
     val anim = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(shares.contentHashCode()) { if (reduced || !com.coinportracker.ui.theme.Motion.prefs.chart) { anim.snapTo(1f); return@LaunchedEffect }; anim.snapTo(0f); anim.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(800, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing)) }
     Box(modifier.drawWithCache {
-        val w = size.minDimension * 0.13f
-        val inset = w / 2 + 6.dp.toPx()
+        val w = size.minDimension * 0.135f
+        val inset = w / 2 + 8.dp.toPx()
         val arcSize = Size(size.minDimension - inset * 2, size.minDimension - inset * 2)
         val tl = Offset((size.width - arcSize.width) / 2, (size.height - arcSize.height) / 2)
-        val gap = if (shares.size > 1) 2.2f else 0f
+        val gap = if (shares.size > 1) 2.8f else 0f
         onDrawBehind {
             drawArc(track, 0f, 360f, false, tl, arcSize, style = Stroke(w))
             var start = -90f
@@ -122,8 +133,9 @@ fun Donut(shares: FloatArray, colors: List<Color>, selected: Int, modifier: Modi
                 val sweep = shares[i] * total
                 if (sweep > gap) {
                     val sel = i == selected
-                    val c = colors[i % colors.size].let { if (selected >= 0 && !sel) it.copy(alpha = 0.35f) else it }
-                    drawArc(c, start + gap / 2, sweep - gap, false, tl, arcSize, style = Stroke(if (sel) w * 1.28f else w, cap = StrokeCap.Butt))
+                    val c = colors[i % colors.size].let { if (selected >= 0 && !sel) it.copy(alpha = 0.32f) else it }
+                    if (sel) drawArc(c.copy(alpha = 0.24f), start + gap / 2, sweep - gap, false, tl, arcSize, style = Stroke(w * 1.65f, cap = StrokeCap.Butt))
+                    drawArc(c, start + gap / 2, sweep - gap, false, tl, arcSize, style = Stroke(if (sel) w * 1.24f else w, cap = StrokeCap.Butt))
                 }
                 start += sweep
             }
@@ -175,12 +187,12 @@ fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gai
             }
         }
         .drawWithCache {
-            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val stroke = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
             val baseStroke = Stroke(1.2.dp.toPx(), pathEffect = dash)
             val padX = 10.dp.toPx(); val top = size.height * 0.08f; val usable = size.height * 0.84f
-            val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), top, size.height)
-            val gainFill = gain.copy(alpha = 0.20f); val lossFill = loss.copy(alpha = 0.20f); val baseLine = baseColor.copy(alpha = 0.7f)
+            val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0.04f), color.copy(alpha = 0f)), top, size.height)
+            val gainFill = gain.copy(alpha = 0.24f); val lossFill = loss.copy(alpha = 0.24f); val baseLine = baseColor.copy(alpha = 0.65f)
             // caminhos alocados uma vez por tamanho; só são remontados quando a série muda ou durante o morph
             // (arrastar o dedo só move o marcador, sem remontar nada)
             val line = Path(); val bl = Path(); val band = Path(); val above = Path(); val below = Path(); val area = Path()
@@ -196,14 +208,27 @@ fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gai
                     line.rewind(); bl.rewind()
                     for (i in c.fx.indices) {
                         val x = X(i)
-                        if (i == 0) { line.moveTo(x, yv(0)); if (c.b != null) bl.moveTo(x, yb(0)) }
-                        else if (c.gap[i]) { line.lineTo(x, yv(i - 1)); line.lineTo(x, yv(i)); if (c.b != null) { bl.lineTo(x, yb(i - 1)); bl.lineTo(x, yb(i)) } }
-                        else { line.lineTo(x, yv(i)); if (c.b != null) bl.lineTo(x, yb(i)) }
+                        if (i == 0) {
+                            line.moveTo(x, yv(0)); if (c.b != null) bl.moveTo(x, yb(0))
+                        } else if (c.gap[i]) {
+                            line.lineTo(x, yv(i - 1)); line.lineTo(x, yv(i))
+                            if (c.b != null) { bl.lineTo(x, yb(i - 1)); bl.lineTo(x, yb(i)) }
+                        } else {
+                            val x0 = X(i - 1); val cx = (x0 + x) * 0.5f
+                            line.cubicTo(cx, yv(i - 1), cx, yv(i), x, yv(i))
+                            if (c.b != null) bl.cubicTo(cx, yb(i - 1), cx, yb(i), x, yb(i))
+                        }
                     }
                     if (c.b == null) {
                         area.rewind(); area.addPath(line); area.lineTo(X(last), size.height); area.lineTo(X(0), size.height); area.close()
                     } else {
-                        band.rewind(); band.addPath(line); for (i in last downTo 0) band.lineTo(X(i), yb(i)); band.close()
+                        band.rewind(); band.addPath(line); for (i in last downTo 0) {
+                            if (i < last && !c.gap[i + 1]) {
+                                val cx = (X(i + 1) + X(i)) * 0.5f
+                                band.cubicTo(cx, yb(i + 1), cx, yb(i), X(i), yb(i))
+                            } else band.lineTo(X(i), yb(i))
+                        }
+                        band.close()
                         above.rewind(); above.addPath(bl); above.lineTo(X(last), 0f); above.lineTo(X(0), 0f); above.close()
                         below.rewind(); below.addPath(bl); below.lineTo(X(last), size.height); below.lineTo(X(0), size.height); below.close()
                     }
@@ -222,10 +247,13 @@ fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gai
                 val dotI = if (s >= 0) s.coerceAtMost(last) else last
                 val dotC = if (c.b == null) color else if (yv(dotI) <= yb(dotI)) gain else loss
                 if (s >= 0) {
-                    drawLine(baseColor.copy(alpha = 0.35f), Offset(X(dotI), 0f), Offset(X(dotI), size.height), 1.dp.toPx(), pathEffect = dash)
-                    drawCircle(dotC.copy(alpha = 0.25f), 9.dp.toPx(), Offset(X(dotI), yv(dotI))); drawCircle(dotC, 4.5.dp.toPx(), Offset(X(dotI), yv(dotI)))
+                    drawLine(Brush.verticalGradient(listOf(Color.Transparent, baseColor.copy(alpha = 0.45f), Color.Transparent)), Offset(X(dotI), 0f), Offset(X(dotI), size.height), 1.2.dp.toPx(), pathEffect = dash)
+                    drawCircle(dotC.copy(alpha = 0.28f), 11.dp.toPx(), Offset(X(dotI), yv(dotI)))
+                    drawCircle(Color.White, 5.5.dp.toPx(), Offset(X(dotI), yv(dotI)))
+                    drawCircle(dotC, 3.8.dp.toPx(), Offset(X(dotI), yv(dotI)))
                 } else if (t >= 1f) {
-                    drawCircle(dotC.copy(alpha = 0.22f), 7.dp.toPx(), Offset(X(last), yv(last))); drawCircle(dotC, 3.5.dp.toPx(), Offset(X(last), yv(last)))
+                    drawCircle(dotC.copy(alpha = 0.24f), 8.dp.toPx(), Offset(X(last), yv(last)))
+                    drawCircle(dotC, 3.8.dp.toPx(), Offset(X(last), yv(last)))
                 }
             }
         })

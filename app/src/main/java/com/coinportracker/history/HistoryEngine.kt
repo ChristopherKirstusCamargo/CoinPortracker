@@ -106,23 +106,31 @@ object HistoryEngine {
             inc += part * px
         }
         flowAt.sortBy { it.first }
-        // Desempenho de MERCADO (efeito preço): em cada intervalo, quantidade no início × variação do preço.
-        // Aportes, retiradas, carteiras recém-sincronizadas e taxas mudam a quantidade, não o preço: nunca viram lucro/prejuízo.
+        // Desempenho de MERCADO (efeito preço): em cada intervalo (e sub-intervalos em torno de movimentos internos),
+        // quantidade no início do sub-intervalo × variação do preço. Aportes, retiradas, carteiras recém-sincronizadas e
+        // taxas mudam a quantidade, não o preço: nunca viram lucro/prejuízo.
         val gains = DoubleArray(pts.size)
         var twr = 1.0
         for (i in 1 until pts.size) {
             val t0 = pts[i - 1].t; val t1 = pts[i].t
+            val mids = movements.asSequence().map { it.t }.filter { it > t0 && it < t1 }.distinct().sorted().toList()
+            val knots = if (mids.isEmpty()) listOf(t0, t1) else buildList(mids.size + 2) { add(t0); addAll(mids); add(t1) }
             var g = 0.0
-            for ((pid, p) in known) {
-                val a = amountAt(p, byPos[pid].orEmpty(), accrualBy[pid], t0, now)
-                if (a <= 0.0) continue
-                val p0 = prices.at(p.priceKey, t0) ?: continue
-                val p1 = prices.at(p.priceKey, t1) ?: continue
-                g += a * (p1 - p0)
+            for (k in 1 until knots.size) {
+                val aT = knots[k - 1]; val bT = knots[k]
+                var subG = 0.0
+                for ((pid, p) in known) {
+                    val a = amountAt(p, byPos[pid].orEmpty(), accrualBy[pid], aT, now)
+                    if (a <= 0.0) continue
+                    val p0 = prices.at(p.priceKey, aT) ?: continue
+                    val p1 = prices.at(p.priceKey, bT) ?: continue
+                    subG += a * (p1 - p0)
+                }
+                g += subG
+                val subBase = if (k == 1) pts[i - 1].usd else valueAt(aT)
+                if (subBase > 1e-9) twr *= (1 + (subG / subBase).coerceIn(-0.99, 10.0))
             }
             gains[i] = gains[i - 1] + g
-            val base = pts[i - 1].usd
-            if (base > 1e-9) twr *= (1 + (g / base).coerceIn(-0.99, 10.0))
         }
         // principal no gráfico: valor inicial + aportes líquidos acumulados (degraus)
         var fi = 0; var acc = pts.firstOrNull()?.usd ?: 0.0

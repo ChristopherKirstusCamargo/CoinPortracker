@@ -3,6 +3,7 @@ package com.coinportracker.ui.screens
 import com.coinportracker.ui.theme.sharedKey
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +29,11 @@ import com.coinportracker.onchain.PricePoint
 import com.coinportracker.portfolio.CostSource
 import com.coinportracker.ui.MainViewModel
 import com.coinportracker.ui.components.*
+import com.coinportracker.ui.theme.AmbientAura
+import com.coinportracker.ui.theme.GlassTier
+import com.coinportracker.ui.theme.InsetGlassGroup
+import com.coinportracker.ui.theme.LocalExtra
+import com.coinportracker.ui.theme.liquidGlass
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -53,25 +59,31 @@ fun AssetDetailV2(vm: com.coinportracker.ui.UiModel, nav: NavHostController, key
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item(key = "top") { V2TopBar(a.name, { nav.popBackStack() }) }
         item(key = "head") {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.sharedKey("icon:" + a.key)) { TokenIcon(a.iconUrl, a.symbol, 44.dp, a.networks.firstOrNull(), a.networks.isNotEmpty()) }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(a.symbol, style = MaterialTheme.typography.titleMedium)
-                        Text(if (a.networks.isEmpty()) "Manual" else a.networks.joinToString(" · ") { it.label }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val x = LocalExtra.current
+            val headDir = upOf(a.change24h)
+            val auraColor = when (headDir) { true -> x.gain; false -> x.loss; null -> x.accent }
+            Box(Modifier.fillMaxWidth()) {
+                AmbientAura(auraColor, Modifier.matchParentSize(), intensity = 0.16f)
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.sharedKey("icon:" + a.key)) { TokenIcon(a.iconUrl, a.symbol, 44.dp, a.networks.firstOrNull(), a.networks.isNotEmpty()) }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(a.symbol, style = MaterialTheme.typography.titleMedium)
+                            Text(if (a.networks.isEmpty()) "Manual" else a.networks.joinToString(" · ") { it.label }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                }
-                Spacer(Modifier.height(16.dp))
-                val sp = scrub?.let { pts?.getOrNull(it) }
-                Text(sp?.let { Instant.ofEpochMilli(it.t).atZone(ZoneId.systemDefault()).format(dayFmt) } ?: "Preço", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SlotText(h.price(sp?.usd ?: a.priceUsd), MaterialTheme.typography.displaySmall, replayKey = h.currency)
-                Spacer(Modifier.height(6.dp))
-                val first = pts?.firstOrNull()?.usd; val last = pts?.lastOrNull()?.usd
-                val rp = if (first != null && last != null && first > 0) (last - first) / first * 100 else null
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ChangePill(pctOf(a.change24h), upOf(a.change24h)); Text("  24h", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (rp != null) { Spacer(Modifier.width(12.dp)); ChangePill(pctOf(rp), upOf(rp), filled = false); Text("  ${range.label}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Spacer(Modifier.height(16.dp))
+                    val sp = scrub?.let { pts?.getOrNull(it) }
+                    Text(sp?.let { Instant.ofEpochMilli(it.t).atZone(ZoneId.systemDefault()).format(dayFmt) } ?: "Preço", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SlotText(h.price(sp?.usd ?: a.priceUsd), MaterialTheme.typography.displaySmall, replayKey = h.currency)
+                    Spacer(Modifier.height(6.dp))
+                    val first = pts?.firstOrNull()?.usd; val last = pts?.lastOrNull()?.usd
+                    val rp = if (first != null && last != null && first > 0) (last - first) / first * 100 else null
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ChangePill(pctOf(a.change24h), headDir); Text("  24h", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (rp != null) { Spacer(Modifier.width(12.dp)); ChangePill(pctOf(rp), upOf(rp), filled = false); Text("  ${range.label}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                 }
             }
         }
@@ -91,46 +103,77 @@ fun AssetDetailV2(vm: com.coinportracker.ui.UiModel, nav: NavHostController, key
             RangeChips(ChartRange.entries, range, { it.label }, { range = it }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         item(key = "position") {
-            CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) {
+            val x = LocalExtra.current
+            val pnlDir = upOf(r?.pnl)
+            val tint = when (pnlDir) { true -> x.gain; false -> x.loss; null -> androidx.compose.ui.graphics.Color.Unspecified }
+            CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), accentTint = tint) {
                 Text("Sua posição", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(12.dp))
-                Row {
-                    Stat("Saldo", h.money(a.valueUsd), Modifier.weight(1f))
-                    Stat("Quantidade", if (h.hide) Fmt.MASK else Fmt.qty(a.amount.setScale(8, RoundingMode.DOWN).stripTrailingZeros()), Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(12.dp))
-                if (r?.avgCost != null) {
-                    Row {
-                        Stat("Preço médio", h.price(r.avgCost), Modifier.weight(1f), sub = r.source.label)
-                        val vsAvg = a.priceUsd?.let { p -> Decimals.pct(BigDecimal.valueOf(p).subtract(r.avgCost), r.avgCost) }
-                        Stat("Preço atual × médio", Fmt.pct(vsAvg), Modifier.weight(1f), changeColor(upOf(vsAvg)))
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                        Stat("Saldo", h.money(a.valueUsd))
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row {
-                        Stat("Custo total", h.money(r.cost), Modifier.weight(1f))
-                        Stat("Lucro não realizado", h.signed(r.pnl), Modifier.weight(1f), changeColor(upOf(r.pnl)), sub = Fmt.pct(r.pnlPct))
+                    Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                        Stat("Quantidade", if (h.hide) Fmt.MASK else Fmt.qty(a.amount.setScale(8, RoundingMode.DOWN).stripTrailingZeros()))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (r?.avgCost != null) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                            Stat("Preço médio", h.price(r.avgCost), sub = r.source.label)
+                        }
+                        val vsAvg = a.priceUsd?.let { p -> Decimals.pct(BigDecimal.valueOf(p).subtract(r.avgCost), r.avgCost) }
+                        Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                            Stat("Preço atual × médio", Fmt.pct(vsAvg), color = changeColor(upOf(vsAvg)))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    val unrLabel = when (pnlDir) { true -> "Lucro não realizado"; false -> "Prejuízo não realizado"; null -> "Resultado não realizado" }
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                            Stat("Custo total", h.money(r.cost))
+                        }
+                        Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                            Stat(unrLabel, h.signed(r.pnl), color = changeColor(pnlDir), sub = Fmt.pct(r.pnlPct))
+                        }
                     }
                 } else {
                     Text("Preço médio indisponível para este ativo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 r?.estimate?.let { e -> EstimateNote(h, e, r.source == CostSource.ESTIMATED) }
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = { nav.navigate("position/${android.net.Uri.encode(key)}") }, Modifier.fillMaxWidth()) { Text("Ver posição total") }
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    Modifier.fillMaxWidth()
+                        .liquidGlass(RoundedCornerShape(14.dp), GlassTier.PILL)
+                        .clickable { nav.navigate("position/${android.net.Uri.encode(key)}") }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Ver posição total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
         item(key = "partsTitle") { SectionTitle("Onde está", Modifier.padding(horizontal = 20.dp)) }
-        items(a.parts, key = { "${it.source.walletId}:${it.holding.network}:${it.holding.tokenKey}" }) { p ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (p.source.manual) TokenIcon(null, "M", 32.dp) else NetworkDot(p.holding.network, Modifier.size(32.dp))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(p.source.walletName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text((if (p.source.manual) "Manual" else p.holding.network.label) + if (p.holding.kind == com.coinportracker.onchain.HoldingKind.STAKED) " · em staking" else "",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    FitText(h.money(p.valueUsd), style = MaterialTheme.typography.titleSmall)
-                    Text(if (h.hide) Fmt.MASK else Fmt.qty(p.holding.amount.setScale(8, RoundingMode.DOWN).stripTrailingZeros()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (a.parts.isNotEmpty()) {
+            item(key = "partsGroup") {
+                InsetGlassGroup(Modifier.padding(horizontal = 16.dp)) {
+                    a.parts.forEachIndexed { idx, p ->
+                        if (idx > 0) Hairline(Modifier.padding(horizontal = 10.dp))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (p.source.manual) TokenIcon(null, "M", 32.dp) else NetworkDot(p.holding.network, Modifier.size(32.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(p.source.walletName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text((if (p.source.manual) "Manual" else p.holding.network.label) + if (p.holding.kind == com.coinportracker.onchain.HoldingKind.STAKED) " · em staking" else "",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                FitText(h.money(p.valueUsd), style = MaterialTheme.typography.titleSmall)
+                                Text(if (h.hide) Fmt.MASK else Fmt.qty(p.holding.amount.setScale(8, RoundingMode.DOWN).stripTrailingZeros()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -23,16 +23,15 @@ import com.coinportracker.data.HubState
 import com.coinportracker.onchain.Network
 import com.coinportracker.ui.MainViewModel
 import com.coinportracker.ui.components.*
+import com.coinportracker.ui.theme.GlassTier
 import com.coinportracker.ui.theme.LocalExtra
+import com.coinportracker.ui.theme.Palette
+import com.coinportracker.ui.theme.liquidGlass
 import java.math.BigDecimal
 
 enum class AllocBy(val label: String) { ASSET("Ativo"), NETWORK("Rede"), WALLET("Carteira") }
 
 private data class AllocItem(val key: String, val label: String, val value: Double, val share: Double, val pnl: BigDecimal?, val iconUrl: String? = null, val network: Network? = null)
-
-/** Tons de cinza para a rosca (o app é preto e branco; verde/vermelho só para ganho/perda). */
-private val greys = listOf(Color(0xFFF2F2F2), Color(0xFFBDBDBD), Color(0xFF8E8E8E), Color(0xFF6A6A6A), Color(0xFF4D4D4D), Color(0xFFDADADA), Color(0xFFA6A6A6), Color(0xFF7A7A7A), Color(0xFF5C5C5C), Color(0xFF3D3D3D))
-private val greysLight = listOf(Color(0xFF111111), Color(0xFF3A3A3A), Color(0xFF5E5E5E), Color(0xFF828282), Color(0xFFA5A5A5), Color(0xFF262626), Color(0xFF4C4C4C), Color(0xFF707070), Color(0xFF959595), Color(0xFFB8B8B8))
 
 @Composable
 fun AnalysisScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
@@ -40,7 +39,7 @@ fun AnalysisScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
     var by by rememberSaveable { mutableStateOf(AllocBy.ASSET) }
     var sel by remember(by) { mutableIntStateOf(-1) }
     val items = remember(h, by) { alloc(h, by) }
-    val palette = if (LocalExtra.current.isDark) greys else greysLight
+    val palette = if (LocalExtra.current.isDark) Palette.chart else Palette.chartLight
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     com.coinportracker.ui.ScrollToTopOnReselect("analysis", listState)
@@ -122,31 +121,45 @@ fun AnalysisScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
 
 @Composable
 private fun PnlHero(h: HubState, onOpen: () -> Unit) {
+    val x = LocalExtra.current
     val real = remember(h) { h.realPnl(null) }
     val p = h.pnl
-    CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp), onClick = onOpen) {
+    val dir = upOf(real?.result ?: p.total.toDouble())
+    val tint = when (dir) { true -> x.gain; false -> x.loss; null -> Color.Unspecified }
+    CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp), onClick = onOpen, accentTint = tint) {
         if (real != null) {
             Text("Resultado", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
-            if (h.hide) Text(h.investedMoney(real.result, signed = true), style = MaterialTheme.typography.displaySmall, color = changeColor(upOf(real.result)), maxLines = 1)
-            else SlotText(h.investedMoney(real.result, signed = true), MaterialTheme.typography.displaySmall, color = changeColor(upOf(real.result)), replayKey = h.settings.investedCurrency.name)
+            if (h.hide) Text(h.investedMoney(real.result, signed = true), style = MaterialTheme.typography.displaySmall, color = changeColor(dir), maxLines = 1)
+            else SlotText(h.investedMoney(real.result, signed = true), MaterialTheme.typography.displaySmall, color = changeColor(dir), replayKey = h.settings.investedCurrency.name)
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ChangePill(pctOf(real.resultPct), upOf(real.result))
+                ChangePill(pctOf(real.resultPct), upOf(real.resultPct))
                 Spacer(Modifier.width(8.dp))
                 FitText("sobre ${h.investedMoney(real.invested)} investidos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false), minScale = 0.8f)
             }
             Spacer(Modifier.height(16.dp))
-            Row {
-                Stat("Investido", h.investedMoney(real.invested), Modifier.weight(1f))
-                Stat("Valor atual", h.investedMoney(real.value), Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                    Stat("Investido", h.investedMoney(real.invested))
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                    Stat("Valor atual", h.investedMoney(real.value))
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Row {
-                Stat(if (real.inProfit) "Lucro" else "Perda", h.investedMoney(if (real.inProfit) real.result else -real.lossOnPrincipal, signed = true), Modifier.weight(1f), changeColor(real.inProfit))
-                Stat("Variação 24h", if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(h.agg.change24hUsd), h.currency), Modifier.weight(1f), changeColor(upOf(h.agg.change24hUsd)), sub = pctOf(h.agg.change24hPct))
+            Spacer(Modifier.height(8.dp))
+            val resLabel = when (dir) { true -> "Lucro"; false -> "Perda"; null -> "Resultado" }
+            val resVal = h.investedMoney(if (dir == false) -real.lossOnPrincipal else real.result, signed = true)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                    Stat(resLabel, resVal, color = changeColor(dir))
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                    Stat("Variação 24h", if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(h.agg.change24hUsd), h.currency), color = changeColor(upOf(h.agg.change24hUsd)), sub = pctOf(h.agg.change24hPct))
+                }
             }
             if (real.income > 0.005) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 KeyValue("Rendimentos de staking", h.investedMoney(real.income, signed = true), changeColor(true))
             }
             return@CpCard
@@ -158,9 +171,13 @@ private fun PnlHero(h: HubState, onOpen: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text("Informe o valor pago para ver o resultado real", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        Row {
-            Stat("Patrimônio", h.money(h.agg.totalUsd), Modifier.weight(1f))
-            Stat("Variação 24h", if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(h.agg.change24hUsd), h.currency), Modifier.weight(1f), changeColor(upOf(h.agg.change24hUsd)), sub = pctOf(h.agg.change24hPct))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                Stat("Patrimônio", h.money(h.agg.totalUsd))
+            }
+            Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                Stat("Variação 24h", if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(h.agg.change24hUsd), h.currency), color = changeColor(upOf(h.agg.change24hUsd)), sub = pctOf(h.agg.change24hPct))
+            }
         }
     }
 }

@@ -34,3 +34,11 @@ Fórmula: Resultado = valor atual − investido − rendimentos de staking.
 - **Desempenho do período** = efeito preço (sem rendimento de staking, que aparece à parte). Bate com a variação do Resultado real no período.
 - **Rateio por ativo.** Com o total pago informado, o custo de cada ativo é o rateio desse total (peso: custo estimado na chegada, ou valor de mercado). Lucro do ativo = valor − custo − rendimento de staking do ativo; a soma por ativo é o Resultado real.
 - **APR do stake.** Épocas por ano pela duração medida da época (slots × s/slot), não mais 2,2 dias fixos (≈1,1 dia hoje): 2,2% → ~4,5%.
+
+## v10.0.0 (precisão de P&L, staking e gráfico)
+- **Staking ao vivo:** `PortfolioHub` reavalia `StakeView.rewardsUsd` pela cotação ao vivo de `coingecko:solana` (fallback para o histórico só sem preço ao vivo), mantendo `valor − investido − rendimentos` coerente em todas as telas.
+- **Curva do gráfico reconciliada:** `RealPnlCalc.line(..., yieldUsd)` ancora o fim da linha em `valueUsd − yieldUsd`, garantindo que o último ponto seja `invested + result` e tenha o mesmo sinal do destaque.
+- **Moeda da série:** `PortfolioChart` e `ChartData` carregam a moeda real da série (`currency`), e `HubState.chartMoney()` formata scrub e métricas de período na moeda correta mesmo quando o filtro de exibição diverge da moeda do investimento.
+- **Sub-intervalos no histórico:** `HistoryEngine.reconstruct()` subdivide cada passo `[t0, t1]` nos instantes de movimentações (`m.t`) para capturar a variação de preço pós-movimento sem ganho fantasma.
+- **Rateio e custo realizado:** `HoldingsPnlCalc.allocate()` usa a quantidade principal (descontando o rendimento) no cálculo de `avgCost`, distribui custo e rendimento proporcionalmente para `byWallet` e `byNetwork`, e `CostEstimator` rastreia `realizedCostUsd` para compor o denominador de `totalPct`.
+- **Sinais, rótulos e APR:** `pctOf`/`upOf` protegem contra `NaN`/`Infinity` e usam o mesmo arredondamento bancário de 2 casas da formatação; rótulos mudam dinamicamente entre `Lucro`, `Perda` e `Resultado`; `WebSnapshot.staking` formata `aprPct` diretamente sem multiplicar por 100.

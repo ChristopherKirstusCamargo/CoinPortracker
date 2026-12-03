@@ -28,7 +28,7 @@ import java.math.BigInteger
 
 /** Série do gráfico do portfólio (valor real no tempo) + P&L do período. */
 @Immutable
-data class PortfolioChart(val range: ChartRange, val points: List<PricePoint>, val result: HistoryResult?, val source: String)
+data class PortfolioChart(val range: ChartRange, val points: List<PricePoint>, val result: HistoryResult?, val source: String, val currency: com.coinportracker.domain.Currency? = null)
 
 /** Staking nativo de SOL detectado na blockchain, com recompensas reais. */
 @Immutable
@@ -259,14 +259,15 @@ class HistoryRepository(
         val usdSeries = series.mapValues { (_, v) -> v.map { ValuePoint(it.t, it.usd) } }
         // v5: em reais, cada ponto do passado vale pelo câmbio daquele dia (não pelo de hoje)
         val fxf = fxFactor(h, start, now)
+        val cur = if (fxf != null) pnlCurrency(h) else com.coinportracker.domain.Currency.USD
         val book = PriceBook(if (fxf != null) FxRebase.rebase(usdSeries, fxf) else usdSeries, current, now)
         val points = when (range) { ChartRange.D1 -> 73; ChartRange.W1 -> 85; ChartRange.M1 -> 91; ChartRange.Y1 -> 122; ChartRange.ALL -> 122 }
         val res = HistoryEngine.reconstruct(inp.positions, inp.movements, inp.coverage, inp.accruals, book, start, now, points)
         val pts = res.points.map { PricePoint(it.t, it.usd) }
-        if (pts.size >= 2 && pts.any { it.usd > 0 }) return@withContext PortfolioChart(range, pts, res, if (res.partial) "Reconstruído on-chain (parcial)" else "Reconstruído on-chain")
+        if (pts.size >= 2 && pts.any { it.usd > 0 }) return@withContext PortfolioChart(range, pts, res, if (res.partial) "Reconstruído on-chain (parcial)" else "Reconstruído on-chain", cur)
         // sem histórico: usa as fotos salvas do patrimônio
         val snaps = db.chain().snapshots(start).map { PricePoint(it.t, it.totalUsd) }
-        PortfolioChart(range, snaps + PricePoint(now, h.agg.totalUsd), null, "Fotos salvas do patrimônio")
+        PortfolioChart(range, snaps + PricePoint(now, h.agg.totalUsd), null, "Fotos salvas do patrimônio", com.coinportracker.domain.Currency.USD)
     }
 
     /** Moeda em que o P&L é lido: a do total pago (se informado), senão a de exibição. */
@@ -336,7 +337,7 @@ class HistoryRepository(
         val views = _stakes.value.map { s ->
             val i = s.info
             val r = BigDecimal(i.rewardsLamports).movePointLeft(9).toDouble()
-            val px = i.activatedAt?.let { a -> priceAt("coingecko:solana", a + (now - a) / 2) } ?: current["coingecko:solana"]
+            val px = current["coingecko:solana"] ?: i.activatedAt?.let { a -> priceAt("coingecko:solana", a + (now - a) / 2) }
             // registro por época: cada sincronização acrescenta a última época lida (sem repetir)
             val list = log.getOrPut(i.account) { ArrayList() }
             val le = i.lastEpoch; val lr = i.lastEpochRewardLamports

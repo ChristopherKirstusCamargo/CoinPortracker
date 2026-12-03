@@ -1,5 +1,6 @@
 package com.coinportracker.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
@@ -54,7 +55,10 @@ fun WalletsV2Screen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                     if (sync.warnings.isNotEmpty()) Text("Avisos da última sincronização: " + sync.warnings.take(3).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.warn, modifier = Modifier.padding(top = 4.dp))
                 }
                 items(h.wallets, key = { it.id }) { w ->
-                    CpCard(Modifier.animateItem(fadeInSpec = com.coinportracker.ui.theme.Motion.fade(), placementSpec = com.coinportracker.ui.theme.Motion.itemPlacement, fadeOutSpec = com.coinportracker.ui.theme.Motion.fade(150)).reveal(), onClick = { menuFor = w }) {
+                    val x = LocalExtra.current
+                    val wDir = upOf(w.pnlUsd)
+                    val wTint = when (wDir) { true -> x.gain; false -> x.loss; null -> androidx.compose.ui.graphics.Color.Unspecified }
+                    CpCard(Modifier.animateItem(fadeInSpec = com.coinportracker.ui.theme.Motion.fade(), placementSpec = com.coinportracker.ui.theme.Motion.itemPlacement, fadeOutSpec = com.coinportracker.ui.theme.Motion.fade(150)).reveal(), onClick = { menuFor = w }, accentTint = wTint) {
                         // linha 1: selo + nome (linha inteira para o nome, sem disputar espaço com o valor)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             WalletBadge(w.kind)
@@ -69,21 +73,24 @@ fun WalletsV2Screen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                         // linha 2: valor + lucro
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             FitText(h.money(w.valueUsd), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false).padding(end = 10.dp))
-                            w.pnlUsd?.takeIf { it.signum() != 0 }?.let { ChangePill(h.signed(it).removePrefix("+").removePrefix("−").removePrefix("-"), upOf(it)) }
+                            w.pnlUsd?.takeIf { upOf(it) != null }?.let { ChangePill(h.signed(it).removePrefix("+").removePrefix("−").removePrefix("-"), upOf(it)) }
                         }
-                        // linha 3: redes (ícones sobrepostos, discretos) + status
+                        // linha 3: redes (ícones sobrepostos, discretos) + status com indicador
                         if (w.watch) {
                             Spacer(Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width((16 + 11 * (w.networks.take(6).size - 1).coerceAtLeast(0)).dp).height(16.dp)) {
-                                    w.networks.take(6).forEachIndexed { i, n -> NetworkDot(n, Modifier.offset(x = (11 * i).dp).size(16.dp)) }
+                                Box(Modifier.width((18 + 12 * (w.networks.take(6).size - 1).coerceAtLeast(0)).dp).height(18.dp)) {
+                                    w.networks.take(6).forEachIndexed { i, n -> NetworkDot(n, Modifier.offset(x = (12 * i).dp).size(18.dp)) }
                                 }
                                 if (w.networks.isNotEmpty()) Spacer(Modifier.width(8.dp))
+                                val dotC = when { w.error != null -> x.warn; w.lastSyncAt != null -> x.gain; else -> MaterialTheme.colorScheme.onSurfaceVariant }
+                                Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(dotC))
+                                Spacer(Modifier.width(5.dp))
                                 Text(when {
                                     w.error != null -> "Falha: ${w.error.take(40)}"
                                     w.lastSyncAt == null -> "Sincronizando…"
                                     else -> (if (w.networks.size == 1) w.networks.first().label else "${w.networks.size} redes") + " · atualizada ${Fmt.ago(w.lastSyncAt)}"
-                                }, style = MaterialTheme.typography.labelSmall, color = if (w.error != null) LocalExtra.current.warn else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }, style = MaterialTheme.typography.labelSmall, color = if (w.error != null) x.warn else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

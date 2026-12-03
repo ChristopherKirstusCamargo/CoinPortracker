@@ -34,9 +34,15 @@ import com.coinportracker.ui.MainViewModel
 import com.coinportracker.ui.Refreshable
 import com.coinportracker.ui.components.*
 import com.coinportracker.ui.theme.LocalExtra
+import com.coinportracker.ui.theme.AmbientAura
+import com.coinportracker.ui.theme.GlassTier
+import com.coinportracker.ui.theme.InsetGlassGroup
+import com.coinportracker.ui.theme.liquidGlass
 import com.coinportracker.ui.theme.staggeredEntrance
 import com.coinportracker.ui.theme.parallax
 import com.coinportracker.ui.theme.reveal
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -108,8 +114,16 @@ fun HomeScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
             item(key = "assetsTitle") {
                 SectionTitle("Ativos", Modifier.padding(horizontal = 16.dp), "Ver todos (${h.agg.assets.size})") { com.coinportracker.ui.TabNav.switchTab(nav, "assets") }
             }
-            items(h.agg.assets.take(8), key = { it.key }, contentType = { "asset" }) { a ->
-                Box(Modifier.animateItem(fadeInSpec = com.coinportracker.ui.theme.Motion.fade(), placementSpec = com.coinportracker.ui.theme.Motion.itemPlacement, fadeOutSpec = com.coinportracker.ui.theme.Motion.fade(150)).reveal().padding(horizontal = 8.dp)) { AssetRow(h, a, h.pnl.assets[a.key], RowMetric.CHANGE_24H, { nav.navigate("asset2/${android.net.Uri.encode(a.key)}") }) }
+            val topAssets = h.agg.assets.take(8)
+            if (topAssets.isNotEmpty()) {
+                item(key = "assetsGroup", contentType = "asset") {
+                    InsetGlassGroup(Modifier.padding(horizontal = 16.dp).reveal()) {
+                        topAssets.forEachIndexed { idx, a ->
+                            if (idx > 0) Hairline(Modifier.padding(horizontal = 10.dp))
+                            AssetRow(h, a, h.pnl.assets[a.key], RowMetric.CHANGE_24H, { nav.navigate("asset2/${android.net.Uri.encode(a.key)}") })
+                        }
+                    }
+                }
             }
             if (h.agg.unpricedCount > 0 || h.agg.hidden.isNotEmpty()) item(key = "hiddenNote") {
                 Text(if (h.agg.hidden.size == 1) "1 token oculto" else "${h.agg.hidden.size} tokens ocultos",
@@ -138,9 +152,17 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
     val anchor = remember { com.coinportracker.ui.components.PickerAnchor() }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(canPick, roll.items) { if (canPick) { kotlinx.coroutines.delay(1200); com.coinportracker.media.BannerLibrary.prefetch(ctx, roll.carousel) } }
+    val x = LocalExtra.current
+    val realHero = remember(h) { h.realPnl(null) }
+    val heroTint = when (upOf(realHero?.result ?: h.agg.change24hUsd)) {
+        true -> x.gain
+        false -> x.loss
+        null -> x.accent
+    }
     Box(Modifier.fillMaxWidth().heightIn(min = style.heightDp.dp)
         .then(if (canPick) Modifier.trackPickerAnchor(anchor) else Modifier)
         .pointerInput(canPick) { if (canPick) detectTapGestures(onTap = { openPicker() }) }) {
+        AmbientAura(heroTint, Modifier.matchParentSize(), intensity = 0.22f)
         if (roll.active) {
             com.coinportracker.ui.components.RollBanner(roll.current, style, bg, Modifier.matchParentSize().parallax(scrollPx), upscale = h.settings.upscaleMedia)
         } else BannerBackdrop(media, style, bg, Modifier.matchParentSize().parallax(scrollPx))
@@ -186,16 +208,34 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
             Spacer(Modifier.height(6.dp))
             val pnl = h.pnl
             val hasPnl = pnl.openCost.signum() != 0 || pnl.realized.signum() != 0 || pnl.income.signum() != 0
-            val real = remember(h) { h.realPnl(null) }
-            Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { nav.navigate("pnl") }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            val real = realHero
+            val pillDir = when {
+                real != null -> upOf(real.result)
+                hasPnl -> upOf(pnl.total)
+                else -> null
+            }
+            val pillDot = changeColor(pillDir)
+            Row(
+                Modifier
+                    .liquidGlass(CircleShape, GlassTier.PILL, if (pillDir != null) pillDot else Color.Unspecified)
+                    .clickable { nav.navigate("pnl") }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (pillDir != null) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(pillDot))
+                    Spacer(Modifier.width(7.dp))
+                }
                 if (real != null) {
-                    Text("Resultado real  ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    FitText("${h.investedMoney(real.result, signed = true)} (${pctOf(real.resultPct)})", style = MaterialTheme.typography.labelLarge, color = changeColor(upOf(real.result)), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
+                    Text("Resultado real  ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    FitText("${h.investedMoney(real.result, signed = true)} (${pctOf(real.resultPct)})", style = MaterialTheme.typography.labelMedium, color = changeColor(pillDir), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
                 } else if (hasPnl) {
-                    Text("Lucro total  ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    FitText("${h.signed(pnl.total)}${pnl.totalPct?.let { " (" + Fmt.pct(it) + ")" } ?: ""}", style = MaterialTheme.typography.labelLarge, color = changeColor(upOf(pnl.total)), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
-                } else Text("Ver lucro e prejuízo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(Icons.Outlined.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val totLabel = when (pillDir) { true -> "Lucro total  "; false -> "Prejuízo total  "; null -> "Resultado total  " }
+                    Text(totLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    FitText("${h.signed(pnl.total)}${pnl.totalPct?.let { " (" + Fmt.pct(it) + ")" } ?: ""}", style = MaterialTheme.typography.labelMedium, color = changeColor(pillDir), modifier = Modifier.weight(1f, fill = false), minScale = 0.7f)
+                } else Text("Ver lucro e prejuízo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Outlined.ChevronRight, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(18.dp))
         }
@@ -258,14 +298,13 @@ internal fun statusLine(h: HubState, sync: com.coinportracker.data.SyncStatus, n
 
 @Composable
 private fun CurrencyToggle(c: Currency, onChange: (Currency) -> Unit) {
-    val x = LocalExtra.current
-    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(x.cardHigh).padding(2.dp)) {
+    Row(Modifier.liquidGlass(RoundedCornerShape(12.dp), GlassTier.PILL).padding(2.dp)) {
         Currency.entries.forEach { o ->
             val sel = o == c
             Text(if (o == Currency.BRL) "R$" else "US$", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (sel) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { if (!sel) onChange(o) }.padding(horizontal = 9.dp, vertical = 5.dp))
+                modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { if (!sel) onChange(o) }.padding(horizontal = 10.dp, vertical = 5.dp))
         }
     }
 }
@@ -283,49 +322,66 @@ private val dayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Fmt.LOCALE)
 fun ChartCard(h: HubState, chart: ChartData?, range: ChartRange, onRange: (ChartRange) -> Unit) {
     var scrub by remember { mutableStateOf<Int?>(null) }
     val x = LocalExtra.current
-    CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), padding = PaddingValues(0.dp)) {
-        val data = chart?.takeIf { it.range == range }
-        val pts = remember(h, data) { h.chartPoints(data) }
-        val res = data?.result
-        val invUsd = h.investedUsd()
-        // Com total pago informado, o principal é uma reta nesse total (sem degraus de transferência)
-        // e o destaque é o Resultado real em qualquer período, para não contradizer a linha.
-        val real = remember(h, data) { if (invUsd != null) h.realPnlFor(data) else null }
-        val base: List<Double>? = remember(pts, invUsd, res) {
-            if (pts == null || pts.isEmpty()) return@remember null
-            if (invUsd != null) List(pts.size) { invUsd } else res?.principalSeries?.takeIf { it.size == pts.size && it.isNotEmpty() }
-        }
-        val first = pts?.firstOrNull()?.usd; val last = pts?.lastOrNull()?.usd
-        val headline: String?; val headUp: Boolean?; val headPct: Double?
-        if (real != null) { headline = h.investedMoney(real.result, signed = true); headUp = upOf(real.result); headPct = real.resultPct }
-        else {
-            val pnl = res?.pnlUsd ?: if (first != null && last != null) last - first else null
-            headline = pnl?.let { if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(it), h.currency) }; headUp = upOf(pnl)
-            headPct = res?.pnlPct ?: if (first != null && first > 0 && pnl != null) pnl / first * 100 else null
-        }
+    val data = chart?.takeIf { it.range == range }
+    val pts = remember(h, data) { h.chartPoints(data) }
+    val res = data?.result
+    val invUsd = h.investedUsd()
+    val real = remember(h, data) { if (invUsd != null) h.realPnlFor(data) else null }
+    val base: List<Double>? = remember(pts, invUsd, res) {
+        if (pts == null || pts.isEmpty()) return@remember null
+        if (invUsd != null) List(pts.size) { invUsd } else res?.principalSeries?.takeIf { it.size == pts.size && it.isNotEmpty() }
+    }
+    val first = pts?.firstOrNull()?.usd; val last = pts?.lastOrNull()?.usd
+    val showRealHead = real != null && (range == ChartRange.ALL || res == null)
+    val headLabel: String
+    val headline: String?; val headUp: Boolean?; val headPct: Double?
+    if (showRealHead) {
+        headLabel = "Resultado real"
+        headline = h.investedMoney(real!!.result, signed = true); headUp = upOf(real.result); headPct = real.resultPct
+    } else {
+        headLabel = "Mercado ${range.periodLabel()}"
+        val pnl = res?.pnlUsd ?: if (first != null && last != null) last - first else null
+        headline = pnl?.let { h.chartMoney(it, data?.currency, signed = true) }; headUp = upOf(pnl)
+        headPct = res?.pnlPct ?: if (first != null && first > 0 && pnl != null) pnl / first * 100 else null
+    }
+    val cardTint = when (headUp) { true -> x.gain; false -> x.loss; null -> Color.Unspecified }
+    CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), padding = PaddingValues(0.dp), accentTint = cardTint) {
         val sp = scrub?.let { pts?.getOrNull(it) }
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(16.dp, 12.dp, 16.dp, 0.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth().height(72.dp).padding(18.dp, 14.dp, 18.dp, 0.dp), verticalAlignment = Alignment.Top) {
             if (sp != null) {
                 val b = scrub?.let { base?.getOrNull(it) }
-                Column(Modifier.weight(1f)) {
-                    Text(Instant.ofEpochMilli(sp.t).atZone(ZoneId.systemDefault()).format(if (range == ChartRange.D1 || range == ChartRange.W1) hourFmt else dayFmt) +
-                        (b?.let { " · investido " + h.money(it) } ?: ""), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    FitText(h.money(sp.usd), style = MaterialTheme.typography.titleLarge)
-                }
                 val ref = b ?: first
-                if (ref != null && ref > 0) { val d = sp.usd - ref; ChangePill(pctOf(d / ref * 100), upOf(d)) }
+                val diff = ref?.let { sp.usd - it }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        Instant.ofEpochMilli(sp.t).atZone(ZoneId.systemDefault()).format(if (range == ChartRange.D1 || range == ChartRange.W1) hourFmt else dayFmt) +
+                            (b?.let { " · investido " + h.chartMoney(it, data?.currency) } ?: ""),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FitText(h.chartMoney(sp.usd, data?.currency), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
+                        if (diff != null) {
+                            Spacer(Modifier.width(8.dp))
+                            FitText(h.chartMoney(diff, data?.currency, signed = true), style = MaterialTheme.typography.labelMedium, color = changeColor(upOf(diff)))
+                        }
+                    }
+                }
+                if (ref != null && ref > 0 && diff != null) {
+                    val p = diff / ref * 100
+                    ChangePill(pctOf(p), upOf(p))
+                }
             } else {
                 Column(Modifier.weight(1f)) {
-                    Text(if (real != null) "Resultado" else "Mercado ${range.periodLabel()}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(headLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     androidx.compose.animation.AnimatedContent(headline ?: "—", transitionSpec = { com.coinportracker.ui.theme.Motion.fadeThrough() }, label = "head") { t ->
                         FitText(t, style = MaterialTheme.typography.titleLarge, color = if (headline == null) MaterialTheme.colorScheme.onSurface else changeColor(headUp))
                     }
                 }
-                if (headPct != null) ChangePill(pctOf(headPct), headUp)
+                if (headPct != null) ChangePill(pctOf(headPct), upOf(headPct))
             }
         }
         val color = changeColor(headUp ?: true)
-        Box(Modifier.fillMaxWidth().height(176.dp).padding(top = 6.dp)) {
+        Box(Modifier.fillMaxWidth().height(180.dp).padding(top = 6.dp)) {
             if (pts == null) ShimmerBlock(Modifier.fillMaxSize().padding(16.dp), 12.dp)
             else if (pts.size < 2) Text("Histórico em construção.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -339,20 +395,21 @@ fun ChartCard(h: HubState, chart: ChartData?, range: ChartRange, onRange: (Chart
         if (pts != null && pts.size >= 2) {
             val parts = buildList {
                 if (real != null) {
+                    if (!showRealHead) add("Total vs investido ${h.investedMoney(real.result, signed = true)} (${pctOf(real.resultPct)})")
                     add("Investido " + h.investedMoney(real.invested))
                     add("Valor atual " + h.investedMoney(real.value))
-                    if (real.income > 0.005) add("Rendimentos de staking " + h.investedMoney(real.income) + " fora do resultado")
+                    if (real.income > 0.005) add("Staking " + h.investedMoney(real.income) + " fora do resultado")
                 } else if (res != null) {
-                    if (kotlin.math.abs(res.netFlowsUsd) >= 0.5) add((if (res.netFlowsUsd >= 0) "Aportes " else "Retiradas ") + h.money(kotlin.math.abs(res.netFlowsUsd)) + " fora do resultado")
-                    if (res.incomeUsd >= 0.01) add("Rendimentos de staking " + h.money(res.incomeUsd) + " fora do resultado")
+                    if (kotlin.math.abs(res.netFlowsUsd) >= 0.5) add((if (res.netFlowsUsd >= 0) "Aportes " else "Retiradas ") + h.chartMoney(kotlin.math.abs(res.netFlowsUsd), data.currency) + " fora do resultado")
+                    if (res.incomeUsd >= 0.01) add("Staking " + h.chartMoney(res.incomeUsd, data.currency) + " fora do resultado")
                 }
                 if (res?.partial == true) add(res.reliableFrom?.let { "Histórico desde " + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(dayFmt) } ?: "Histórico parcial em algumas redes")
                 if (res == null) data?.source?.let { add(it) }
             }
             if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                modifier = Modifier.padding(horizontal = 18.dp).padding(top = 6.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        RangeChips(ChartRange.entries, range, { it.label }, onRange, Modifier.padding(12.dp))
+        RangeChips(ChartRange.entries, range, { it.label }, onRange, Modifier.padding(14.dp))
     }
 }
 
@@ -363,26 +420,46 @@ internal fun ChartRange.periodLabel(): String = when (this) {
 @Composable
 private fun PnlCard(h: HubState, onOpen: () -> Unit) {
     val p = h.pnl
+    val x = LocalExtra.current
     val real = remember(h) { h.realPnl(null) }
-    CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), onClick = onOpen) {
+    val dir = upOf(real?.result ?: p.total.toDouble())
+    val tint = when (dir) { true -> x.gain; false -> x.loss; null -> Color.Unspecified }
+    CpCard(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), onClick = onOpen, accentTint = tint) {
         if (real != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Resultado real", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        FitText(h.investedMoney(real.result, signed = true), style = MaterialTheme.typography.titleLarge, color = changeColor(upOf(real.result)), modifier = Modifier.weight(1f, fill = false))
-                        Spacer(Modifier.width(8.dp)); ChangePill(pctOf(real.resultPct), upOf(real.result))
+                        FitText(h.investedMoney(real.result, signed = true), style = MaterialTheme.typography.titleLarge, color = changeColor(dir), modifier = Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.width(8.dp)); ChangePill(pctOf(real.resultPct), upOf(real.resultPct))
                     }
                 }
                 Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.height(14.dp))
-            KeyValue("Investido (do seu bolso)", h.investedMoney(real.invested))
-            KeyValue("Valor atual", h.investedMoney(real.value))
+            Spacer(Modifier.height(12.dp))
+            // barra visual: valor atual vs investido
+            val ratio = if (real.invested > 0) (real.value / real.invested).toFloat().coerceIn(0.04f, 1.5f) else 1f
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(x.innerCard)) {
+                Box(Modifier.fillMaxWidth((ratio / 1.5f).coerceIn(0.04f, 1f)).fillMaxHeight().clip(CircleShape).background(changeColor(dir ?: true)))
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                    Text("Investido", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(2.dp))
+                    FitText(h.investedMoney(real.invested), style = MaterialTheme.typography.titleSmall)
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().liquidGlass(RoundedCornerShape(14.dp), GlassTier.INNER).padding(10.dp)) {
+                    Text("Valor atual", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(2.dp))
+                    FitText(h.investedMoney(real.value), style = MaterialTheme.typography.titleSmall)
+                }
+            }
+            if (real.lossOnPrincipal > 0.005 || real.income > 0.005 || real.breakEvenPct > 0) Spacer(Modifier.height(8.dp))
             if (real.lossOnPrincipal > 0.005) KeyValue("Perda sobre o aporte", h.investedMoney(-real.lossOnPrincipal, signed = true), changeColor(false))
             if (real.income > 0.005) KeyValue("Rendimentos de staking", h.investedMoney(real.income, signed = true), changeColor(true))
-            if (real.breakEvenPct > 0) KeyValue("Alta para empatar", "+" + Fmt.num(real.breakEvenPct, 1) + "%")
+            if (real.breakEvenPct > 0) KeyValue("Alta para empatar", Fmt.pct(java.math.BigDecimal.valueOf(real.breakEvenPct)))
             return@CpCard
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -391,32 +468,35 @@ private fun PnlCard(h: HubState, onOpen: () -> Unit) {
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FitText(h.signed(p.total), style = MaterialTheme.typography.titleLarge, color = changeColor(upOf(p.total)))
-                    p.totalPct?.let { Spacer(Modifier.width(8.dp)); ChangePill(Fmt.pct(it), upOf(p.total)) }
+                    p.totalPct?.let { Spacer(Modifier.width(8.dp)); ChangePill(Fmt.pct(it), upOf(it)) }
                 }
             }
             Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         KeyValue("Não realizado", h.signed(p.unrealized), changeColor(upOf(p.unrealized)))
         KeyValue("Realizado", h.signed(p.realized), changeColor(upOf(p.realized)))
         KeyValue("Rendimentos", h.signed(p.income), changeColor(upOf(p.income)))
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text("Informe o valor pago para ver o resultado real", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun MoverCard(title: String, a: com.coinportracker.onchain.AssetGroup, h: HubState, modifier: Modifier, onClick: () -> Unit) {
-    CpCard(modifier, onClick = onClick, padding = PaddingValues(14.dp)) {
+    val x = LocalExtra.current
+    val dir = upOf(a.change24h)
+    val tint = when (dir) { true -> x.gain; false -> x.loss; null -> Color.Unspecified }
+    CpCard(modifier, onClick = onClick, padding = PaddingValues(14.dp), accentTint = tint) {
         Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TokenIcon(a.iconUrl, a.symbol, 28.dp)
+            TokenIcon(a.iconUrl, a.symbol, 30.dp)
             Spacer(Modifier.width(8.dp))
             Text(a.symbol, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
-        Spacer(Modifier.height(8.dp))
-        ChangePill(pctOf(a.change24h), upOf(a.change24h))
+        Spacer(Modifier.height(10.dp))
+        ChangePill(pctOf(a.change24h), dir)
     }
 }
 
