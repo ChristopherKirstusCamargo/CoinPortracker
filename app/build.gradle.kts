@@ -10,6 +10,8 @@ plugins {
 val ksProps = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 
 android {
+    // Falso positivo do lint com Kotlin 2 (K2/UAST): todos os produceState do app atribuem `value` no produtor.
+    lint { disable += "ProduceStateDoesNotAssignValue" }
     namespace = "com.coinportracker"
     compileSdk = 35
 
@@ -17,8 +19,8 @@ android {
         applicationId = "com.coinportracker"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "13.0.0"
+        versionCode = 26
+        versionName = "14.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -57,7 +59,7 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.isReturnDefaultValues = true
-        unitTests.all { it.systemProperty("live", project.findProperty("live") ?: "false"); it.systemProperty("shots", project.findProperty("shots") ?: "false"); it.systemProperty("shotsDir", rootProject.file(project.findProperty("shotsDir") ?: "previews").absolutePath); it.testLogging { showStandardStreams = true } }
+        unitTests.all { it.systemProperty("live", project.findProperty("live") ?: "false"); it.systemProperty("robolectric.pixelCopyRenderMode", "hardware"); it.systemProperty("shots", project.findProperty("shots") ?: "false"); it.systemProperty("shotsDir", rootProject.file(project.findProperty("shotsDir") ?: "previews").absolutePath); it.testLogging { showStandardStreams = true } }
     }
     splits {
         abi {
@@ -119,6 +121,8 @@ dependencies {
     implementation("androidx.media3:media3-common:1.6.1")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    // 14.0: desfoque real de fundo (RenderEffect, API 31+) com véu translúcido nas versões anteriores
+    implementation("dev.chrisbanes.haze:haze:1.5.4")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
