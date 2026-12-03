@@ -21,6 +21,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.coinportracker.ui.theme.GlassTier
+import com.coinportracker.ui.theme.liquidGlass
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.coinportracker.core.Fmt
@@ -57,7 +59,8 @@ fun WalletsV2Screen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                 items(h.wallets, key = { it.id }) { w ->
                     val x = LocalExtra.current
                     val wDir = upOf(w.pnlUsd)
-                    val wTint = when (wDir) { true -> x.gain; false -> x.loss; null -> androidx.compose.ui.graphics.Color.Unspecified }
+                    val wTint = w.kind?.networks?.firstOrNull()?.color?.let { androidx.compose.ui.graphics.Color(it) }
+                        ?: when (wDir) { true -> x.gain; false -> x.loss; null -> androidx.compose.ui.graphics.Color.Unspecified }
                     CpCard(Modifier.animateItem(fadeInSpec = com.coinportracker.ui.theme.Motion.fade(), placementSpec = com.coinportracker.ui.theme.Motion.itemPlacement, fadeOutSpec = com.coinportracker.ui.theme.Motion.fade(150)).reveal(), onClick = { menuFor = w }, accentTint = wTint) {
                         // linha 1: selo + nome (linha inteira para o nome, sem disputar espaço com o valor)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -75,14 +78,16 @@ fun WalletsV2Screen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                             FitText(h.money(w.valueUsd), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false).padding(end = 10.dp))
                             w.pnlUsd?.takeIf { upOf(it) != null }?.let { ChangePill(h.signed(it).removePrefix("+").removePrefix("−").removePrefix("-"), upOf(it)) }
                         }
-                        // linha 3: redes (ícones sobrepostos, discretos) + status com indicador
+                        // linha 3: redes bem espaçadas + status com indicador
                         if (w.watch) {
                             Spacer(Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width((18 + 12 * (w.networks.take(6).size - 1).coerceAtLeast(0)).dp).height(18.dp)) {
-                                    w.networks.take(6).forEachIndexed { i, n -> NetworkDot(n, Modifier.offset(x = (12 * i).dp).size(18.dp)) }
+                                if (w.networks.isNotEmpty()) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        w.networks.take(6).forEach { n -> NetworkDot(n, Modifier.size(18.dp)) }
+                                    }
+                                    Spacer(Modifier.width(8.dp))
                                 }
-                                if (w.networks.isNotEmpty()) Spacer(Modifier.width(8.dp))
                                 val dotC = when { w.error != null -> x.warn; w.lastSyncAt != null -> x.gain; else -> MaterialTheme.colorScheme.onSurfaceVariant }
                                 Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(dotC))
                                 Spacer(Modifier.width(5.dp))
@@ -181,9 +186,21 @@ fun AddWalletScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, i
                 CpCard {
                     Text("Detectado: ${kind.label.substringBefore(" (")}", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(10.dp))
-                    Row { kind.networks.forEach { n -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(end = 10.dp)) {
-                        NetworkDot(n, Modifier.size(28.dp)); Text(n.label.substringBefore(" "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } } }
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        kind.networks.forEach { n ->
+                            Row(
+                                Modifier
+                                    .liquidGlass(RoundedCornerShape(12.dp), GlassTier.PILL)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                NetworkDot(n, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(n.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(10.dp))
                     Text(kind.about, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!kind.hasHistory) { Spacer(Modifier.height(6.dp)); Tag("Histórico parcial") }

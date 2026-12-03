@@ -141,8 +141,8 @@ private class Flight(val bitmap: Bitmap, val from: Rect, val to: Rect)
  */
 @Composable
 fun BannerPicker(roll: BannerRoll, anchor: PickerAnchor, onPick: (RollItem) -> Unit, onDismiss: () -> Unit) {
-    val reduced = LocalReducedMotion.current || LocalLowPower.current || Motion.prefs.screen == com.coinportracker.settings.ScreenAnim.NONE
-    val low = LocalLowPower.current
+    val reduced = false
+    val low = false
     val kinds = remember(roll) { roll.pickableKinds }
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
@@ -287,7 +287,7 @@ fun BannerPicker(roll: BannerRoll, anchor: PickerAnchor, onPick: (RollItem) -> U
 private fun PickerBody(roll: BannerRoll, kinds: List<RollKind>, reduced: Boolean, low: Boolean, progress: () -> Float, onPick: (RollItem, Rect?) -> Unit, onClose: () -> Unit) {
     var kind by remember { mutableStateOf(if (kinds.size == 1) kinds.first() else null) }
     val current = roll.current
-    val cascade = !reduced && Motion.prefs.listAppear
+    val cascade = true
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val canBack = kind != null && kinds.size > 1

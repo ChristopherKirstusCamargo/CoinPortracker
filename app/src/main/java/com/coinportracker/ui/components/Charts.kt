@@ -35,9 +35,8 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun LineChart(xs: LongArray, ys: FloatArray, color: Color, modifier: Modifier, onScrub: (Int?) -> Unit) {
-    val reduced = com.coinportracker.ui.theme.LocalReducedMotion.current
-    val progress = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(ys) { if (reduced || !com.coinportracker.ui.theme.Motion.prefs.chart) { progress.snapTo(1f); return@LaunchedEffect }; progress.snapTo(0f); progress.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(700, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing)) }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(ys) { progress.snapTo(0f); progress.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(640, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing)) }
     var scrub by remember { mutableIntStateOf(-1) }
     val haptic = LocalHapticFeedback.current
     val guide = color.copy(alpha = 0.35f)
@@ -113,29 +112,30 @@ fun LineChart(xs: LongArray, ys: FloatArray, color: Color, modifier: Modifier, o
         })
 }
 
-/** Rosca de alocação com entrada animada, pontas arredondadas e halo na fatia selecionada. */
+/** Rosca de alocação com entrada animada, pontas arredondadas e halo luminoso na fatia selecionada. */
 @Composable
 fun Donut(shares: FloatArray, colors: List<Color>, selected: Int, modifier: Modifier, track: Color) {
-    val reduced = com.coinportracker.ui.theme.LocalReducedMotion.current
-    val anim = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(shares.contentHashCode()) { if (reduced || !com.coinportracker.ui.theme.Motion.prefs.chart) { anim.snapTo(1f); return@LaunchedEffect }; anim.snapTo(0f); anim.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(800, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing)) }
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(shares.contentHashCode()) { anim.snapTo(0f); anim.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(760, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing)) }
     Box(modifier.drawWithCache {
-        val w = size.minDimension * 0.135f
+        val w = size.minDimension * 0.13f
         val inset = w / 2 + 8.dp.toPx()
         val arcSize = Size(size.minDimension - inset * 2, size.minDimension - inset * 2)
         val tl = Offset((size.width - arcSize.width) / 2, (size.height - arcSize.height) / 2)
-        val gap = if (shares.size > 1) 2.8f else 0f
+        val gap = if (shares.size > 1) 5.5f else 0f
         onDrawBehind {
             drawArc(track, 0f, 360f, false, tl, arcSize, style = Stroke(w))
             var start = -90f
             val total = 360f * anim.value
             for (i in shares.indices) {
                 val sweep = shares[i] * total
-                if (sweep > gap) {
+                val sliceGap = gap.coerceAtMost(sweep * 0.42f)
+                val arcSweep = (sweep - sliceGap).coerceAtLeast(0f)
+                if (arcSweep > 0.6f) {
                     val sel = i == selected
-                    val c = colors[i % colors.size].let { if (selected >= 0 && !sel) it.copy(alpha = 0.32f) else it }
-                    if (sel) drawArc(c.copy(alpha = 0.24f), start + gap / 2, sweep - gap, false, tl, arcSize, style = Stroke(w * 1.65f, cap = StrokeCap.Butt))
-                    drawArc(c, start + gap / 2, sweep - gap, false, tl, arcSize, style = Stroke(if (sel) w * 1.24f else w, cap = StrokeCap.Butt))
+                    val c = colors[i % colors.size].let { if (selected >= 0 && !sel) it.copy(alpha = 0.30f) else it }
+                    if (sel) drawArc(c.copy(alpha = 0.24f), start + sliceGap / 2, arcSweep, false, tl, arcSize, style = Stroke(w * 1.65f, cap = StrokeCap.Round))
+                    drawArc(c, start + sliceGap / 2, arcSweep, false, tl, arcSize, style = Stroke(if (sel) w * 1.24f else w, cap = StrokeCap.Round))
                 }
                 start += sweep
             }
@@ -151,7 +151,6 @@ fun Donut(shares: FloatArray, colors: List<Color>, selected: Int, modifier: Modi
  */
 @Composable
 fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gain: Color, loss: Color, baseColor: Color, modifier: Modifier, onScrub: (Int?) -> Unit) {
-    val reduced = com.coinportracker.ui.theme.LocalReducedMotion.current
     val n = ys.size
     // normalização conjunta (valor + principal) em 0..1
     val norm = remember(xs, ys, base) { chartNorm(xs, ys, base) }
@@ -160,7 +159,7 @@ fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gai
     val morph = remember { Animatable(1f) }
     LaunchedEffect(norm) {
         if (cur !== norm) { prev = if (morph.value < 1f) cur.lerpFrom(prev, morph.value) else cur; cur = norm }
-        if (reduced || prev == null || !com.coinportracker.ui.theme.Motion.prefs.chart) { morph.snapTo(1f); return@LaunchedEffect }
+        if (prev == null) { morph.snapTo(1f); return@LaunchedEffect }
         morph.snapTo(0f); morph.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(450, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing))
     }
     var scrub by remember { mutableIntStateOf(-1) }
@@ -192,7 +191,9 @@ fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gai
             val baseStroke = Stroke(1.2.dp.toPx(), pathEffect = dash)
             val padX = 10.dp.toPx(); val top = size.height * 0.08f; val usable = size.height * 0.84f
             val fill = Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0.04f), color.copy(alpha = 0f)), top, size.height)
-            val gainFill = gain.copy(alpha = 0.24f); val lossFill = loss.copy(alpha = 0.24f); val baseLine = baseColor.copy(alpha = 0.65f)
+            val gainFill = Brush.verticalGradient(listOf(gain.copy(alpha = 0.28f), gain.copy(alpha = 0.03f)), top, size.height)
+            val lossFill = Brush.verticalGradient(listOf(loss.copy(alpha = 0.04f), loss.copy(alpha = 0.28f)), top, size.height)
+            val baseLine = baseColor.copy(alpha = 0.65f)
             // caminhos alocados uma vez por tamanho; só são remontados quando a série muda ou durante o morph
             // (arrastar o dedo só move o marcador, sem remontar nada)
             val line = Path(); val bl = Path(); val band = Path(); val above = Path(); val below = Path(); val area = Path()

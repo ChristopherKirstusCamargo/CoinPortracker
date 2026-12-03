@@ -2,10 +2,7 @@ package com.coinportracker.ui.theme
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,17 +12,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Camadas de vidro líquido (iOS Liquid Glass × One UI 8 × M3 Expressive), sem desfoque sobre texto. */
+/** Camadas de vidro líquido (iOS Liquid Glass × One UI 8 × M3 Expressive), com cache de GPU para 120 Hz. */
 enum class GlassTier { HERO, CARD, INNER, PILL }
 
 @Composable
@@ -50,7 +51,7 @@ fun Modifier.liquidGlass(
     }
     val bottomBase = when (tier) {
         GlassTier.INNER -> x.innerCard.copy(alpha = if (dark) 0.72f else 0.88f)
-        GlassTier.PILL -> if (dark) x.glassFillBottom else x.glassFillBottom
+        GlassTier.PILL -> x.glassFillBottom
         else -> x.glassFillBottom
     }
     val fillTop = if (hasTint) accentTint.copy(alpha = tintAlpha).compositeOver(topBase) else topBase
@@ -64,49 +65,59 @@ fun Modifier.liquidGlass(
         GlassTier.INNER -> 0.75.dp
     }
     val elev: Dp = when (tier) {
-        GlassTier.HERO -> if (dark) 16.dp else 10.dp
-        GlassTier.CARD -> if (dark) 10.dp else 6.dp
-        GlassTier.PILL -> if (dark) 8.dp else 4.dp
-        GlassTier.INNER -> 0.dp
+        GlassTier.HERO -> if (dark) 14.dp else 8.dp
+        GlassTier.PILL -> if (dark) 6.dp else 3.dp
+        GlassTier.CARD, GlassTier.INNER -> 0.dp
+    }
+    val sheenAlpha = when (tier) {
+        GlassTier.HERO -> if (dark) 0.11f else 0.55f
+        GlassTier.CARD -> if (dark) 0.07f else 0.40f
+        GlassTier.PILL -> if (dark) 0.10f else 0.50f
+        GlassTier.INNER -> if (dark) 0.04f else 0.25f
     }
     val shadowMod = if (elev > 0.dp) {
         Modifier.shadow(
             elevation = elev,
             shape = shape,
-            ambientColor = Color.Black.copy(alpha = if (dark) 0.55f else 0.12f),
-            spotColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.08f),
+            ambientColor = Color.Black.copy(alpha = if (dark) 0.50f else 0.10f),
+            spotColor = Color.Black.copy(alpha = if (dark) 0.38f else 0.07f),
         )
     } else Modifier
 
     return this
         .then(shadowMod)
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
-        .drawBehind {
-            val sheenAlpha = when (tier) {
-                GlassTier.HERO -> if (dark) 0.11f else 0.55f
-                GlassTier.CARD -> if (dark) 0.07f else 0.40f
-                GlassTier.PILL -> if (dark) 0.10f else 0.50f
-                GlassTier.INNER -> if (dark) 0.04f else 0.25f
-            }
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(x.glassHighlight.copy(alpha = sheenAlpha), Color.Transparent),
-                    endY = size.height * 0.42f,
-                ),
+        .drawWithCache {
+            val fillBrush = Brush.verticalGradient(listOf(fillTop, fillBottom))
+            val sheenBrush = Brush.verticalGradient(
+                listOf(x.glassHighlight.copy(alpha = sheenAlpha), Color.Transparent),
+                endY = size.height * 0.44f,
             )
+            val borderBrush = Brush.linearGradient(listOf(borderTop, borderBottom))
+            val stroke = Stroke(borderW.toPx())
+            val outline = shape.createOutline(size, layoutDirection, this)
+            onDrawBehind {
+                drawRect(fillBrush)
+                drawRect(sheenBrush)
+                when (outline) {
+                    is Outline.Rounded -> drawRoundRect(
+                        borderBrush,
+                        cornerRadius = CornerRadius(outline.roundRect.topLeftCornerRadius.x, outline.roundRect.topLeftCornerRadius.y),
+                        style = stroke,
+                    )
+                    else -> drawOutline(outline, borderBrush, style = stroke)
+                }
+            }
         }
-        .border(BorderStroke(borderW, Brush.linearGradient(listOf(borderTop, borderBottom))), shape)
 }
 
-/** Aura atmosférica sutil atrás dos cabeçalhos principais (desativada em modo baixo consumo). */
+/** Aura atmosférica sutil atrás dos cabeçalhos principais (sempre ativa). */
 @Composable
 fun AmbientAura(
     color: Color,
     modifier: Modifier = Modifier,
     intensity: Float = 0.20f,
 ) {
-    if (LocalLowPower.current) return
     val x = LocalExtra.current
     val animColor by animateColorAsState(color, tween(Motion.d(450)), label = "aura")
     val peak = if (x.isDark) intensity else intensity * 0.60f

@@ -1,6 +1,7 @@
 package com.coinportracker.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -10,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coinportracker.settings.AnimCurve
@@ -21,6 +23,7 @@ import com.coinportracker.ui.components.SlotText
 import com.coinportracker.ui.theme.LocalAnim
 import com.coinportracker.ui.theme.LocalExtra
 import com.coinportracker.ui.theme.LocalReducedMotion
+import com.coinportracker.ui.theme.Palette
 import kotlinx.coroutines.delay
 
 internal fun speedLabel(v: Float): String = if (v == 1f) "velocidade normal" else "velocidade " + speedText(v)
@@ -41,60 +44,64 @@ private fun rememberDemoValue(): Double {
 
 private fun demoText(v: Double) = "R$ " + com.coinportracker.core.Fmt.num(v, 2)
 
-/** Ajustes → Animações: estilo dos números, curva, duração, transições, gráficos, listas, vibração e velocidade global. */
+/** Ajustes → Tema e animações: estilo dos números, curva, duração, transições, gráficos, vibração e velocidade global. */
 @Composable
 fun AnimationsSection(vm: com.coinportracker.ui.UiModel) {
     val h by vm.hub.collectAsStateWithLifecycle()
     val a = h.settings.anim
-    val off = h.settings.lowPower || LocalReducedMotion.current
     fun set(f: (AnimPrefs) -> AnimPrefs) = vm.updateSettings { it.copy(anim = f(it.anim)) }
     val demo = rememberDemoValue()
+    val numberOpts = remember { NumberAnim.entries.filter { it != NumberAnim.NONE } }
+    val screenOpts = remember { ScreenAnim.entries.filter { it != ScreenAnim.NONE } }
+    val activeNumber = if (a.number == NumberAnim.NONE) NumberAnim.ROLL else a.number
+    val activeScreen = if (a.screen == ScreenAnim.NONE) ScreenAnim.SLIDE else a.screen
 
-    if (off) Text(if (h.settings.lowPower) "O modo de baixo consumo está ligado: as animações ficam desligadas até você desligá-lo em Atualização do saldo."
-        else "As animações estão desligadas nas configurações do Android.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
-
-    // prévia principal (sempre com as escolhas atuais, mesmo no modo de baixo consumo, para você ver como fica)
     CompositionLocalProvider(LocalReducedMotion provides false, LocalAnim provides a) {
-        CpCard(Modifier.padding(top = 12.dp)) {
-            Text("Prévia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        CpCard(Modifier.padding(top = 12.dp), accentTint = Palette.Indigo) {
+            Text("Prévia ao vivo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             SlotText(demoText(demo), MaterialTheme.typography.displaySmall, spinOnFirst = -1)
         }
     }
 
     Group("Números") {
-        NumberAnim.entries.forEach { n ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { set { it.copy(number = n) } }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                RadioDot(a.number == n)
+        numberOpts.forEach { n ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { set { it.copy(number = n) } }
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioDot(activeNumber == n)
                 Spacer(Modifier.width(12.dp))
                 Text(n.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 CompositionLocalProvider(LocalReducedMotion provides false, LocalAnim provides a.copy(number = n)) {
-                    Box(Modifier.widthIn(max = 130.dp)) { SlotText(demoText(demo), MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, spinOnFirst = -1) }
+                    Box(Modifier.widthIn(max = 130.dp)) {
+                        SlotText(demoText(demo), MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, spinOnFirst = -1)
+                    }
                 }
             }
         }
-        SliderRow("Duração", "${a.numberMs} ms", a.numberMs.toFloat(), AnimPrefs.MIN_MS.toFloat()..AnimPrefs.MAX_MS.toFloat(), enabled = a.number != NumberAnim.NONE) { v -> set { it.copy(numberMs = (v / 10).toInt() * 10) } }
+        SliderRow("Duração", "${a.numberMs} ms", a.numberMs.toFloat(), AnimPrefs.MIN_MS.toFloat()..AnimPrefs.MAX_MS.toFloat()) { v ->
+            set { it.copy(numberMs = (v / 10).toInt() * 10) }
+        }
         ChoiceRow("Curva", AnimCurve.entries, a.curve, { it.label }) { c -> set { it.copy(curve = c) } }
     }
 
     Group("Transição entre telas") {
-        ChoiceRow(null, ScreenAnim.entries, a.screen, { it.label }) { v -> set { it.copy(screen = v) } }
-        SpeedRow("Velocidade", a.screenSpeed, enabled = a.screen != ScreenAnim.NONE) { v -> set { it.copy(screenSpeed = v) } }
+        ChoiceRow(null, screenOpts, activeScreen, { it.label }) { v -> set { it.copy(screen = v) } }
+        SpeedRow("Velocidade", a.screenSpeed) { v -> set { it.copy(screenSpeed = v) } }
     }
 
     Group("Gráficos") {
-        SwitchRow("Desenhar o gráfico", "A linha se desenha ao abrir e ao trocar o período", a.chart) { v -> set { it.copy(chart = v) } }
-        if (a.chart) SpeedRow("Velocidade", a.chartSpeed) { v -> set { it.copy(chartSpeed = v) } }
+        SpeedRow("Velocidade de desenho", a.chartSpeed) { v -> set { it.copy(chartSpeed = v) } }
     }
 
-    Group("Listas e toque") {
-        SwitchRow("Itens surgindo", "Cartões e linhas aparecem com um leve deslize", a.listAppear) { v -> set { it.copy(listAppear = v) } }
-        SwitchRow("Vibração", "Ao percorrer o gráfico e ao ocultar os saldos", a.haptics) { v -> set { it.copy(haptics = v) } }
-    }
-
-    Group("Geral") {
-        SpeedRow("Velocidade das animações", a.speed) { v -> set { it.copy(speed = v) } }
+    Group("Toque e fluidez") {
+        SwitchRow("Vibração tátil", "Ao percorrer gráficos e alternar saldos", a.haptics) { v -> set { it.copy(haptics = v) } }
+        SpeedRow("Velocidade global", a.speed) { v -> set { it.copy(speed = v) } }
     }
 
     if (a != AnimPrefs()) TextButton(onClick = { set { AnimPrefs() } }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Restaurar padrão") }
@@ -102,32 +109,56 @@ fun AnimationsSection(vm: com.coinportracker.ui.UiModel) {
 
 @Composable
 private fun RadioDot(selected: Boolean) {
-    val c = MaterialTheme.colorScheme.onSurface
-    Box(Modifier.size(20.dp).clip(CircleShape).background(if (selected) c else LocalExtra.current.cardHigh), contentAlignment = Alignment.Center) {
-        if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.background))
+    val accent = Palette.Indigo
+    Box(
+        Modifier
+            .size(20.dp)
+            .clip(CircleShape)
+            .background(if (selected) accent else LocalExtra.current.cardHigh)
+            .border(1.dp, if (selected) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(Color.White))
     }
 }
 
 @Composable
-private fun SliderRow(title: String, value: String, v: Float, range: ClosedFloatingPointRange<Float>, enabled: Boolean = true, onChange: (Float) -> Unit) {
+private fun SliderRow(title: String, value: String, v: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
     var local by remember(v) { mutableFloatStateOf(v) }
+    val disp = if (local == v) value else "${local.toInt() / 10 * 10} ms"
     Column(Modifier.padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(if (local == v) value else "${local.toInt() / 10 * 10} ms", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(LocalExtra.current.cardHigh)
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+            ) {
+                Text(disp, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Slider(local, { local = it }, enabled = enabled, valueRange = range, onValueChangeFinished = { onChange(local) },
-            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.onSurface, activeTrackColor = MaterialTheme.colorScheme.onSurface, inactiveTrackColor = LocalExtra.current.cardHigh))
+        Slider(
+            local,
+            { local = it },
+            valueRange = range,
+            onValueChangeFinished = { onChange(local) },
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = Palette.Indigo,
+                inactiveTrackColor = LocalExtra.current.cardHigh,
+            ),
+        )
     }
 }
 
 @Composable
-private fun SpeedRow(title: String, v: Float, enabled: Boolean = true, onChange: (Float) -> Unit) {
+private fun SpeedRow(title: String, v: Float, onChange: (Float) -> Unit) {
     Column(Modifier.padding(vertical = 8.dp)) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(8.dp))
         val opts = AnimPrefs.SPEEDS
         val sel = opts.minByOrNull { kotlin.math.abs(it - v) } ?: 1f
-        com.coinportracker.ui.components.Segments(opts, sel, { speedText(it) }, { if (enabled) onChange(it) }, Modifier.fillMaxWidth())
+        com.coinportracker.ui.components.Segments(opts, sel, { speedText(it) }, onChange, Modifier.fillMaxWidth())
     }
 }

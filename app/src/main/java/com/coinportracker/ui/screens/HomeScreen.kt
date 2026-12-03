@@ -104,6 +104,9 @@ fun HomeScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                 Box(Modifier.staggeredEntrance(0)) { ChartCard(h, chart, range, vm::setRange) }
             }
             item(key = "pnl", contentType = "pnl") { Box(Modifier.staggeredEntrance(1)) { PnlCard(h) { nav.navigate("pnl") } } }
+            if (h.settings.goal != null) item(key = "goal", contentType = "goal") {
+                GoalCard(h, { showGoal = true }, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp).staggeredEntrance(2))
+            }
             val movers = h.agg.assets.filter { it.change24h != null && it.valueUsd >= 1.0 }
             if (movers.size >= 2) item(key = "movers", contentType = "movers") {
                 val best = movers.maxBy { it.change24h!! }; val worst = movers.minBy { it.change24h!! }
@@ -132,9 +135,6 @@ fun HomeScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
             }
         }
     }
-        if (h.settings.goal != null && h.ready) {
-            GoalRing(h, { showGoal = true }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp, 16.dp, 16.dp, 16.dp))
-        }
         if (showGoal) GoalDialog(h, { showGoal = false }, { showGoal = false; nav.navigate("settings/metas") })
     }
 }
@@ -202,7 +202,7 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
                 ChangePill(pctOf(h.agg.change24hPct), upOf(h.agg.change24hPct))
                 Spacer(Modifier.width(8.dp))
                 FitText("${if (h.hide) Fmt.MASK else Fmt.signedMoney(h.conv(chg), h.currency)} em 24 h", style = MaterialTheme.typography.labelLarge, color = changeColor(upOf(chg)), modifier = Modifier.weight(1f, fill = false), minScale = 0.75f)
-                if (!h.settings.lowPower) { Spacer(Modifier.width(8.dp)); LiveDot(sync.lastPriceSync) }
+                Spacer(Modifier.width(8.dp)); LiveDot(sync.lastPriceSync)
             }
             Spacer(Modifier.height(6.dp))
             val pnl = h.pnl
@@ -247,7 +247,7 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
  */
 @Composable
 private fun LiveTotal(h: HubState) {
-    val total = com.coinportracker.ui.rememberLiveTotal(h.agg.totalUsd, !h.settings.lowPower && h.ready && !h.hide)
+    val total = com.coinportracker.ui.rememberLiveTotal(h.agg.totalUsd, h.ready && !h.hide)
     val text = h.money(total)
     androidx.compose.animation.Crossfade(h.hide, animationSpec = androidx.compose.animation.core.tween(220), label = "hide") { hidden ->
         if (hidden) Text(text, style = MaterialTheme.typography.displayLarge, maxLines = 1)

@@ -80,6 +80,20 @@ fun ActivityScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, in
     }
     // rótulos de dia calculados uma vez por lista filtrada (antes: formatação de data por linha a cada atualização de preço)
     val dayLabels = remember(chainRows) { chainRows.map { dayLabel(it.timestamp) } }
+    val dayGroups = remember(chainRows, dayLabels) {
+        val out = ArrayList<Pair<String, List<ClassifiedActivity>>>()
+        var curDay = ""; var bucket = ArrayList<ClassifiedActivity>()
+        chainRows.forEachIndexed { i, c ->
+            val d = dayLabels[i]
+            if (d != curDay) {
+                if (bucket.isNotEmpty()) out += curDay to bucket
+                curDay = d; bucket = ArrayList()
+            }
+            bucket += c
+        }
+        if (bucket.isNotEmpty()) out += curDay to bucket
+        out
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -92,17 +106,17 @@ fun ActivityScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, in
                         item(key = "filters") {
                             Column {
                                 if (h.wallets.count { it.watch } > 1) {
-                                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp)) {
                                         item { SortChip("Todas", walletFilter == null) { walletFilter = null } }
                                         items(h.wallets.filter { it.watch }, key = { it.id }) { w -> SortChip(w.name, walletFilter == w.id) { walletFilter = w.id } }
                                     }
                                 }
-                                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp)) {
                                     item { SortChip("Todos os tipos", kindFilter == null) { kindFilter = null } }
                                     items(ActivityKind.entries.filter { it != ActivityKind.OTHER }, key = { it.name }) { k -> SortChip(k.label, kindFilter == k.name) { kindFilter = k.name } }
                                 }
                                 if (assetOptions.size > 1) {
-                                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp)) {
                                         item { SortChip("Todos os ativos", assetFilter == null) { assetFilter = null } }
                                         items(assetOptions, key = { it }) { s -> SortChip(s, assetFilter == s) { assetFilter = s } }
                                     }
@@ -127,14 +141,15 @@ fun ActivityScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, in
                                 onRetry = { vm.refreshActivity(true) }, onClear = { walletFilter = null; kindFilter = null; assetFilter = null },
                                 onAddWallet = { nav.navigate("addWallet") })
                         }
-                        var lastDay = ""
-                        chainRows.forEachIndexed { i, c ->
-                            val d = dayLabels[i]
-                            if (d != lastDay) { lastDay = d; item(key = "d:$d:${c.timestamp}", contentType = "day") { DayHeader(d) } }
-                            item(key = "c:${c.primary.walletId}:${c.primary.network}:${c.primary.hash}:${c.kind}", contentType = "chain") {
-                                Box(Modifier.animateItem(fadeInSpec = com.coinportracker.ui.theme.Motion.fade(), placementSpec = com.coinportracker.ui.theme.Motion.itemPlacement, fadeOutSpec = com.coinportracker.ui.theme.Motion.fade(150))) {
-                                    ClassifiedRow(c, h, walletNames[c.primary.walletId], unitPrice) {
-                                        Network.byName(c.primary.network)?.let { n -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.explorerTx + c.primary.hash))) } }
+                        dayGroups.forEachIndexed { gi, (d, groupRows) ->
+                            item(key = "d:$d:$gi", contentType = "day") { DayHeader(d) }
+                            item(key = "g:$d:$gi", contentType = "chainGroup") {
+                                com.coinportracker.ui.theme.InsetGlassGroup(Modifier.padding(horizontal = 8.dp).padding(top = 4.dp)) {
+                                    groupRows.forEachIndexed { idx, c ->
+                                        if (idx > 0) Hairline(Modifier.padding(horizontal = 10.dp))
+                                        ClassifiedRow(c, h, walletNames[c.primary.walletId], unitPrice) {
+                                            Network.byName(c.primary.network)?.let { n -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.explorerTx + c.primary.hash))) } }
+                                        }
                                     }
                                 }
                             }
@@ -186,9 +201,12 @@ private fun DayHeader(text: String) {
 }
 
 @Composable
-private fun DirIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, network: Network?) {
+private fun DirIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, network: Network?, tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Box(Modifier.size(40.dp)) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(LocalExtra.current.cardHigh), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp)) }
+        Box(
+            Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, Modifier.size(19.dp), tint = tint) }
         if (network != null) Box(Modifier.size(16.dp).align(Alignment.BottomEnd).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.background).padding(1.dp)) { NetworkDot(network, Modifier.fillMaxSize()) }
     }
 }
@@ -235,10 +253,17 @@ private fun ClassifiedRow(c: ClassifiedActivity, h: com.coinportracker.data.HubS
         ActivityKind.OTHER -> Icons.Outlined.Code
     }
     val x = LocalExtra.current
+    val dirTint = when (c.kind) {
+        ActivityKind.IN -> x.gain
+        ActivityKind.REWARD -> com.coinportracker.ui.theme.Palette.Cyan
+        ActivityKind.OUT -> x.loss
+        ActivityKind.SWAP -> com.coinportracker.ui.theme.Palette.Violet
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val amt = a.amount?.toBigDecimalOrNull()
     val value = a.priceKey?.let { unitPrice[it] }?.let { u -> amt?.let { q -> if (h.hide) Fmt.MASK else h.money(q.toDouble() * u) } }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        DirIcon(icon, n)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        DirIcon(icon, n, dirTint)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val title = when (c.kind) {

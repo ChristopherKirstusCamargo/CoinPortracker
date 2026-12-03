@@ -75,11 +75,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
             if (now - lastFgRefreshAt > 4_000L) {
                 lastFgRefreshAt = now
                 viewModelScope.launch(Dispatchers.IO) {
-                    val low = runCatching { c.settings.current().lowPower }.getOrDefault(false)
-                    if (!low) {
-                        com.coinportracker.core.catchingNonCancel { c.chain.refreshPrices(fast = true) }
-                        com.coinportracker.core.catchingNonCancel { c.chain.syncAll(withHistory = false, quick = true, silent = true) }
-                    }
+                    com.coinportracker.core.catchingNonCancel { c.chain.refreshPrices(fast = true) }
+                    com.coinportracker.core.catchingNonCancel { c.chain.syncAll(withHistory = false, quick = true, silent = true) }
                 }
             }
         }
@@ -96,9 +93,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
         }
         viewModelScope.launch {
             val hostOn = com.coinportracker.webhost.WebHostController.state.map { it.running }.distinctUntilChanged()
-            val plans = combine(foreground, hostOn, c.settings.settings.map { it.lowPower }.distinctUntilChanged()) { fg, host, low ->
-                val active = fg || host
-                if (low && active) RefreshPlan(5 * 60_000L, false, true) else RefreshScheduler.plan(active, 15, true)
+            val plans = combine(foreground, hostOn) { fg, host ->
+                RefreshScheduler.plan(fg || host, 15, true)
             }
             RefreshScheduler.run(plans) { p -> tick(p) }
         }
@@ -112,10 +108,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
                     com.coinportracker.onchain.WatchWallet(w.id, addr, kind)
                 }
             }.distinctUntilChanged()
-            combine(foreground, hostOn, c.settings.settings.map { it.lowPower }.distinctUntilChanged(), watches) { fg, host, low, ws ->
-                Triple(fg || host, low, ws)
-            }.collectLatest { (active, low, ws) ->
-                if (!active || low || ws.isEmpty()) return@collectLatest
+            combine(foreground, hostOn, watches) { fg, host, ws ->
+                (fg || host) to ws
+            }.collectLatest { (active, ws) ->
+                if (!active || ws.isEmpty()) return@collectLatest
                 withContext(Dispatchers.IO) { com.coinportracker.onchain.ChainWatch(c.http).run(ws, ::onChainWake, ::onStreamPrices) }
             }
         }
@@ -125,12 +121,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
         viewModelScope.launch {
             val ctx = getApplication<Application>()
             // v5.1.3: a fonte é a mesma da Início (mídia escolhida na Rolagem, ou o banner único); trocar a escolha agenda a nova
-            c.settings.settings.map { Triple(it.upscaleMedia, com.coinportracker.media.BannerLibrary.source(ctx, it), it.lowPower) }.distinctUntilChanged().collect { (on, src, low) ->
+            c.settings.settings.map { it.upscaleMedia to com.coinportracker.media.BannerLibrary.source(ctx, it) }.distinctUntilChanged().collect { (on, src) ->
                 withContext(Dispatchers.IO) {
                     if (!on) com.coinportracker.media.MediaHd.disableAll(ctx) // desligado: apaga as cópias HD e volta ao original
-                    else if (!low && !com.coinportracker.media.VideoFormat.isVideoPath(src)) com.coinportracker.media.MediaHd.schedule(ctx, src)
+                    else if (!com.coinportracker.media.VideoFormat.isVideoPath(src)) com.coinportracker.media.MediaHd.schedule(ctx, src)
                 }
-                // baixo consumo: não agenda novo upscale; não apaga a cópia HD já pronta
             }
         }
         viewModelScope.launch {

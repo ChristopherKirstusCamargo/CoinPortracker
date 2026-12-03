@@ -37,6 +37,10 @@ object Palette {
     val ElectricSoft = Color(0xFFD6DCFF)
     val Violet = Color(0xFF8B7CFF)
     val VioletDeep = Color(0xFF211F38)
+    val Cyan = Color(0xFF4DF2D8)
+    val Indigo = Color(0xFF6366F1)
+    val IndigoDeep = Color(0xFF1A1E3A)
+    val Rose = Color(0xFFFF4D6A)
     val TextHi = Color(0xFFF6F7FB)
     val TextMid = Color(0xFFA0A8BC)
     val TextLow = Color(0xFF6B7387)
@@ -165,7 +169,7 @@ fun CoinPortrackerTheme(mode: ThemeMode, reduceMotion: Boolean = false, lowPower
             glassHighlight = Color(0x16FFFFFF), accent = Palette.Violet, innerCard = Color(0x991E2336),
         )
     }
-    CompositionLocalProvider(LocalExtra provides extra, LocalReducedMotion provides (reduceMotion || rememberSystemReducedMotion()), LocalLowPower provides lowPower, LocalAnim provides anim) {
+    CompositionLocalProvider(LocalExtra provides extra, LocalReducedMotion provides false, LocalLowPower provides false, LocalAnim provides anim) {
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes, content = content)
     }
 }

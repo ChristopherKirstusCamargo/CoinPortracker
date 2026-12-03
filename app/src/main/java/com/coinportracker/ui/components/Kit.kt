@@ -74,6 +74,7 @@ fun CpCard(
     onClick: (() -> Unit)? = null,
     padding: PaddingValues = PaddingValues(18.dp),
     accentTint: Color = Color.Unspecified,
+    animateSize: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(26.dp)
@@ -83,7 +84,8 @@ fun CpCard(
             .then(if (onClick != null) Modifier.pressScale(src, 0.985f) else Modifier)
             .liquidGlass(shape, com.coinportracker.ui.theme.GlassTier.CARD, accentTint)
             .then(if (onClick != null) Modifier.clickable(src, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
-            .animateContentSize(com.coinportracker.ui.theme.Motion.spatial()).padding(padding),
+            .then(if (animateSize) Modifier.animateContentSize(com.coinportracker.ui.theme.Motion.spatial()) else Modifier)
+            .padding(padding),
         content = content,
     )
 }
@@ -97,17 +99,41 @@ fun Modifier.pressScale(source: MutableInteractionSource, pressed: Float = 0.96f
     return this.graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
-private val initialsPalette = listOf(0xFF3A3A3A, 0xFF4A4A4A, 0xFF2F2F2F, 0xFF555555, 0xFF404040)
+private val tokenGradients = listOf(
+    Color(0xFF4DF2D8) to Color(0xFF6366F1),
+    Color(0xFF38BDF8) to Color(0xFF818CF8),
+    Color(0xFFA78BFA) to Color(0xFFEC4899),
+    Color(0xFF34D399) to Color(0xFF0EA5E9),
+    Color(0xFFFBBF24) to Color(0xFFF97316),
+)
 
-/** Ícone do token (cache em disco do Coil) com fallback de iniciais e selo da rede no canto (Trust Wallet). */
+private fun tokenGradient(symbol: String): Pair<Color, Color> = when (symbol.uppercase()) {
+    "BTC", "WBTC", "TBTC" -> Color(0xFFF7931A) to Color(0xFFF59E0B)
+    "ETH", "WETH", "STETH", "WSTETH", "CBETH" -> Color(0xFF627EEA) to Color(0xFF4338CA)
+    "SOL", "MSOL", "JITOSOL" -> Color(0xFF00FFA3) to Color(0xFF9945FF)
+    "USDC" -> Color(0xFF2775CA) to Color(0xFF0EA5E9)
+    "USDT" -> Color(0xFF26A17B) to Color(0xFF10B981)
+    "JUP" -> Color(0xFF2DD4BF) to Color(0xFF84CC16)
+    "ARB" -> Color(0xFF28A0F0) to Color(0xFF1D4ED8)
+    else -> tokenGradients[(symbol.hashCode() and 0x7fffffff) % tokenGradients.size]
+}
+
+/** Ícone do token (cache em disco do Coil) com fallback em degradê moderno e selo da rede no canto. */
 @Composable
 fun TokenIcon(url: String?, symbol: String, size: Dp = 40.dp, network: Network? = null, showBadge: Boolean = false) {
     Box(Modifier.size(size)) {
         val ctx = LocalContext.current
         val fallback: @Composable () -> Unit = {
-            val c = Color(initialsPalette[(symbol.hashCode() and 0x7fffffff) % initialsPalette.size])
-            Box(Modifier.fillMaxSize().clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
-                Text(symbol.take(if (symbol.length <= 3) symbol.length else 2).uppercase(), color = Color.White, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            val (c0, c1) = remember(symbol) { tokenGradient(symbol) }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(c0, c1)))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.24f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(symbol.take(if (symbol.length <= 3) symbol.length else 2).uppercase(), color = Color.White, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
         if (url.isNullOrBlank()) fallback() else {
@@ -207,10 +233,11 @@ fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val accent = if (LocalExtra.current.isDark) com.coinportracker.ui.theme.Palette.Cyan else com.coinportracker.ui.theme.Palette.Indigo
         Box(
             Modifier
                 .size(if (compact) 50.dp else 54.dp)
-                .liquidGlass(RoundedCornerShape(18.dp), com.coinportracker.ui.theme.GlassTier.PILL),
+                .liquidGlass(RoundedCornerShape(18.dp), com.coinportracker.ui.theme.GlassTier.PILL, accent),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (compact) 21.dp else 23.dp))
@@ -223,44 +250,51 @@ fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier
     }
 }
 
-/** Chips de intervalo (1D/1S/1M/1A/Tudo) em trilho de vidro. */
+/** Chips de intervalo (1D/1S/1M/1A/Tudo) em trilho de vidro com cápsula deslizante por mola. */
 @Composable
 fun <T> RangeChips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val x = LocalExtra.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val n = options.size.coerceAtLeast(1)
+    val idx = options.indexOf(selected).coerceAtLeast(0)
+    val pos by androidx.compose.animation.core.animateFloatAsState(idx.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 500f), label = "rc_pos")
+    val ind = MaterialTheme.colorScheme.primary
+    val onInd = MaterialTheme.colorScheme.onPrimary
     Row(
         modifier.fillMaxWidth()
             .liquidGlass(RoundedCornerShape(16.dp), com.coinportracker.ui.theme.GlassTier.INNER)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(3.dp)
+            .drawBehind {
+                val w = size.width / n
+                val r = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+                val tl = Offset(pos * w, 0f)
+                val sz = androidx.compose.ui.geometry.Size(w, size.height)
+                drawRoundRect(ind, topLeft = tl, size = sz, cornerRadius = r)
+                drawRoundRect(
+                    Brush.verticalGradient(listOf(Color.White.copy(alpha = if (x.isDark) 0.16f else 0.24f), Color.Transparent), startY = 0f, endY = size.height * 0.55f),
+                    topLeft = tl, size = sz, cornerRadius = r,
+                )
+            },
     ) {
-        val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
-        val padH = when { fs > 1.6f -> 5.dp; fs > 1.15f -> 8.dp; else -> 13.dp }
         options.forEach { o ->
             val sel = o == selected
-            val bg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, com.coinportracker.ui.theme.Motion.fade(), label = "rc")
-            val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.fade(), label = "rf")
+            val fg by androidx.compose.animation.animateColorAsState(if (sel) onInd else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.fade(), label = "rf")
             val src = remember { MutableInteractionSource() }
-            Text(
-                label(o),
-                style = MaterialTheme.typography.labelLarge,
-                color = fg,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier
+            Box(
+                Modifier
+                    .weight(1f)
                     .pressScale(src, 0.95f)
                     .clip(RoundedCornerShape(12.dp))
-                    .drawBehind {
-                        drawRect(bg)
-                        if (sel) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (x.isDark) 0.14f else 0.22f), Color.Transparent), endY = size.height * 0.55f))
-                    }
                     .semantics { this.selected = sel; this.role = androidx.compose.ui.semantics.Role.Tab }
                     .clickable(src, androidx.compose.material3.ripple()) {
                         if (!sel && com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                         onSelect(o)
                     }
-                    .padding(horizontal = padH, vertical = 7.dp),
-            )
+                    .padding(horizontal = 4.dp, vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                FitText(label(o), style = MaterialTheme.typography.labelLarge, color = fg, minScale = 0.72f)
+            }
         }
     }
 }
@@ -295,7 +329,7 @@ fun <T> Segments(options: List<T>, selected: T, label: (T) -> String, onSelect: 
             val sel = o == selected
             val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, com.coinportracker.ui.theme.Motion.fade(), label = "sf")
             Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { onSelect(o) }.padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-                Text(label(o), style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                FitText(label(o), style = MaterialTheme.typography.labelLarge, color = fg, minScale = 0.72f, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
@@ -387,10 +421,9 @@ fun Hairline(modifier: Modifier = Modifier) { Box(modifier.fillMaxWidth().height
 @Composable
 fun SlotText(text: String, style: TextStyle, color: Color = MaterialTheme.colorScheme.onSurface, modifier: Modifier = Modifier,
              spinOnFirst: Int = 2, staggerMs: Int = 45, durationMs: Int = 950, replayKey: Any? = Unit) {
-    if (com.coinportracker.ui.theme.LocalReducedMotion.current) { Text(text, style = style, color = color, modifier = modifier, maxLines = 1); return }
     val p = com.coinportracker.ui.theme.LocalAnim.current
     when (p.number) {
-        com.coinportracker.settings.NumberAnim.ROLL -> RollText(text, style, color, modifier, spinOnFirst, staggerMs, durationMs, replayKey, p)
+        com.coinportracker.settings.NumberAnim.NONE, com.coinportracker.settings.NumberAnim.ROLL -> RollText(text, style, color, modifier, spinOnFirst, staggerMs, durationMs, replayKey, p)
         else -> NumberText(text, style, color, modifier, p, replayKey)
     }
 }

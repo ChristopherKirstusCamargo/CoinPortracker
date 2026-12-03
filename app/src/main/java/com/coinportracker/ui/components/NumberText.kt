@@ -47,8 +47,8 @@ internal fun NumberText(text: String, style: TextStyle, color: Color, modifier: 
     val st = remember(style, color) { style.copy(fontFeatureSettings = "tnum, lnum", color = color) }
     val base = modifier.semantics { contentDescription = text }.shrinkToFit()
     when (p.number) {
-        NumberAnim.NONE, NumberAnim.ROLL -> Text(text, style = st, maxLines = 1, softWrap = false, modifier = base)
-        NumberAnim.COUNT -> CountText(text, st, base, p, replayKey)
+        NumberAnim.ROLL -> Text(text, style = st, maxLines = 1, softWrap = false, modifier = base)
+        NumberAnim.NONE, NumberAnim.COUNT -> CountText(text, st, base, p, replayKey)
         NumberAnim.FADE -> AnimatedContent(text, base, transitionSpec = {
             val ms = p.dur(p.numberMs)
             fadeIn(tween(ms, easing = Motion.numberEasing(p.curve))) togetherWith fadeOut(tween(ms * 2 / 3)) using SizeTransform(clip = false)

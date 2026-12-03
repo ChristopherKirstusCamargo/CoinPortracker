@@ -88,14 +88,14 @@ fun AppRoot(vm: MainViewModel) {
 @Composable
 internal fun BottomBar(nav: NavHostController, route: String?) {
     val x = com.coinportracker.ui.theme.LocalExtra.current
-    val reduced = com.coinportracker.ui.theme.LocalReducedMotion.current
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(34.dp)
     val dark = x.isDark
+    val activeTint = if (dark) com.coinportracker.ui.theme.Palette.Cyan else com.coinportracker.ui.theme.Palette.Indigo
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp)) {
         Box(
             Modifier.fillMaxWidth().height(66.dp)
-                .shadow(22.dp, shape, ambientColor = Color.Black.copy(alpha = if (dark) 0.65f else 0.16f), spotColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.10f))
+                .shadow(20.dp, shape, ambientColor = Color.Black.copy(alpha = if (dark) 0.62f else 0.14f), spotColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.08f))
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(
                     if (dark) Color(0xEB151824) else Color(0xF5FFFFFF),
@@ -113,25 +113,32 @@ internal fun BottomBar(nav: NavHostController, route: String?) {
             val selected = tabs.indexOfFirst { it.route == route }.let { if (it < 0) 0 else it }
             BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
                 val tabW = maxWidth / tabs.size
-                val spec = if (reduced) snap<androidx.compose.ui.unit.Dp>() else androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 480f)
-                val offset by animateDpAsState(tabW * selected, spec, label = "pill")
+                val tabWPx = with(androidx.compose.ui.platform.LocalDensity.current) { tabW.toPx() }
+                val pos by animateFloatAsState(
+                    selected.toFloat(),
+                    androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 460f),
+                    label = "pill",
+                )
                 val lensShape = RoundedCornerShape(28.dp)
                 Box(
-                    Modifier.offset(x = offset).width(tabW).fillMaxHeight()
+                    Modifier
+                        .graphicsLayer { translationX = pos * tabWPx }
+                        .width(tabW)
+                        .fillMaxHeight()
                         .clip(lensShape)
                         .background(Brush.verticalGradient(listOf(
-                            if (dark) Color.White.copy(alpha = 0.14f) else Color(0xFF0D1117).copy(alpha = 0.08f),
-                            if (dark) Color.White.copy(alpha = 0.06f) else Color(0xFF0D1117).copy(alpha = 0.04f),
+                            if (dark) activeTint.copy(alpha = 0.18f) else activeTint.copy(alpha = 0.11f),
+                            if (dark) Color.White.copy(alpha = 0.06f) else activeTint.copy(alpha = 0.04f),
                         )))
-                        .border(0.8.dp, Brush.linearGradient(listOf(
-                            if (dark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.90f),
+                        .border(0.85.dp, Brush.linearGradient(listOf(
+                            if (dark) activeTint.copy(alpha = 0.36f) else activeTint.copy(alpha = 0.28f),
                             Color.Transparent,
                         )), lensShape),
                 )
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     tabs.forEach { t ->
                         val sel = route == t.route
-                        val color = if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                        val color = if (sel) activeTint else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.74f)
                         Column(
                             Modifier.weight(1f).fillMaxHeight().selectable(
                                 selected = sel,
@@ -145,7 +152,7 @@ internal fun BottomBar(nav: NavHostController, route: String?) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            val sc by animateFloatAsState(if (sel) 1.08f else 1f, Motion.press(), label = "tab")
+                            val sc by animateFloatAsState(if (sel) 1.09f else 1f, Motion.press(), label = "tab")
                             Icon(if (sel) t.iconSel else t.icon, t.label, Modifier.size(22.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = color)
                             Spacer(Modifier.height(2.dp))
                             com.coinportracker.ui.components.FitText(t.label, style = MaterialTheme.typography.labelSmall, color = color, minScale = 0.8f)
@@ -160,15 +167,14 @@ internal fun BottomBar(nav: NavHostController, route: String?) {
 @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
 private fun AppNav(nav: NavHostController, vm: MainViewModel) {
-    val reduced = com.coinportracker.ui.theme.LocalReducedMotion.current
     fun isTab(r: String?) = Tab.entries.any { it.route == r }
     androidx.compose.animation.SharedTransitionLayout {
         androidx.compose.runtime.CompositionLocalProvider(com.coinportracker.ui.theme.LocalSharedScope provides this) {
             NavHost(nav, startDestination = Tab.HOME.route,
-                enterTransition = { if (reduced) EnterTransition.None else if (isTab(initialState.destination.route) && isTab(targetState.destination.route)) Motion.tabEnter() else Motion.pushEnter(1) },
-                exitTransition = { if (reduced) ExitTransition.None else if (isTab(initialState.destination.route) && isTab(targetState.destination.route)) Motion.tabExit() else Motion.pushExit(1) },
-                popEnterTransition = { if (reduced) EnterTransition.None else Motion.pushEnter(-1) },
-                popExitTransition = { if (reduced) ExitTransition.None else Motion.pushExit(-1) }) {
+                enterTransition = { if (isTab(initialState.destination.route) && isTab(targetState.destination.route)) Motion.tabEnter() else Motion.pushEnter(1) },
+                exitTransition = { if (isTab(initialState.destination.route) && isTab(targetState.destination.route)) Motion.tabExit() else Motion.pushExit(1) },
+                popEnterTransition = { Motion.pushEnter(-1) },
+                popExitTransition = { Motion.pushExit(-1) }) {
                 composable(Tab.HOME.route) { Shared(this) { HomeScreen(vm, nav) } }
                 composable(Tab.ASSETS.route) { Shared(this) { HoldingsScreen(vm, nav) } }
                 composable(Tab.ANALYSIS.route) { AnalysisScreen(vm, nav) }

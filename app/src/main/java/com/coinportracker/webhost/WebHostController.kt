@@ -170,14 +170,11 @@ object WebHostController {
         jobs += scope.launch {
             var lastBalSync = 0L
             while (isActive && server != null) {
-                val low = runCatching { c.settings.current().lowPower }.getOrDefault(false)
-                if (!low) {
-                    val now = System.currentTimeMillis()
-                    runCatching { c.chain.refreshPrices(fast = true) }
-                    if (now - lastBalSync >= 30_000L) {
-                        lastBalSync = now
-                        runCatching { c.chain.syncAll(withHistory = false, quick = true, silent = true) }
-                    }
+                val now = System.currentTimeMillis()
+                runCatching { c.chain.refreshPrices(fast = true) }
+                if (now - lastBalSync >= 30_000L) {
+                    lastBalSync = now
+                    runCatching { c.chain.syncAll(withHistory = false, quick = true, silent = true) }
                 }
                 delay(prefs.refreshSec.coerceIn(2, 30) * 1000L)
             }

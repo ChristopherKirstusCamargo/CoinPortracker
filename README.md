@@ -6,7 +6,7 @@
 
 **Portfólio cripto privado, somente leitura (watch-only) e open source para Android.**
 
-![Version](https://img.shields.io/badge/vers%C3%A3o-11.0.0-4DF2D8?style=flat-square&labelColor=0B0E1A)
+![Version](https://img.shields.io/badge/vers%C3%A3o-12.0.0-4DF2D8?style=flat-square&labelColor=0B0E1A)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-60A5FA?style=flat-square&labelColor=0B0E1A)
 ![Stack](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-8B5CF6?style=flat-square&labelColor=0B0E1A)
 ![License](https://img.shields.io/badge/Licen%C3%A7a-Apache--2.0-34D399?style=flat-square&labelColor=0B0E1A)
@@ -28,6 +28,11 @@ O **CoinPortracker** acompanha todas as suas carteiras, redes e posições de st
 - **Visual Liquid Glass (v10):** superfícies translúcidas em camadas com bordas especulares direcionais, dock flutuante com lente líquida, grade bento e gráficos cúbicos suaves — inspirado em **iOS Liquid Glass**, **One UI 8**, **Android Material 3 Expressive**, **Phantom**, **Trust Wallet**, **Uniswap** e **Trezor**.
 
 ---
+
+## Novidades da versão 12.0.0
+
+- **Fluidez 120 Hz & Animações sempre ativas:** removido o `"Modo de baixo consumo"` e qualquer opção de desativar animações; `Motion.kt`, `Glass.kt` (`drawWithCache`) e `BottomBar` (`graphicsLayer`) foram otimizados para transições por mola e rolagem fluida sem engasgos.
+- **Auditoria visual tela a tela:** corrigida a colisão do anel de Meta no Início (`GoalCard`), adicionado degradê suave no `PnlChart` e pontas arredondadas no `Donut`, corrigido o layout de redes em `Adicionar carteira` (`FlowRow` em pílulas), adicionados gradientes por token em `TokenIcon`, agrupamento por dia em `InsetGlassGroup` na `Atividade`, e controles `CpSwitch`/`RadioDot`/`SliderRow` com acento índigo luminoso.
 
 ## Novidades da versão 11.0.0
 
@@ -72,20 +77,20 @@ O **CoinPortracker** acompanha todas as suas carteiras, redes e posições de st
 
 ---
 
-## Instalar pelo APK (v11.0.0)
+## Instalar pelo APK (v12.0.0)
 
 > [!IMPORTANT]
-> O APK oficial da **11.0.0** foi assinado com uma chave RSA 4096 de uso único, destruída após a assinatura. Se você já usa a **10.0.0** ou anterior, exporte o backup completo criptografado, desinstale a versão antiga, instale a **11.0.0** e restaure o backup.
+> O APK oficial da **12.0.0** foi assinado com uma chave RSA 4096 de uso único, destruída após a assinatura. Se você já usa a **11.0.0** ou anterior, exporte o backup completo criptografado, desinstale a versão antiga, instale a **12.0.0** e restaure o backup.
 
-1. Baixe [`release/CoinPortracker.apk`](release/CoinPortracker.apk) (ou da release `v11.0.0`).
+1. Baixe [`release/CoinPortracker.apk`](release/CoinPortracker.apk) (ou da release `v12.0.0`).
 2. **Confira o SHA-256 do arquivo** contra [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
    ```text
-   efbe9fd36df3c1780514125be6574b63a61174fe8a511459c7390b4ca7df161f  CoinPortracker.apk
+   82f8d9fd633094ce376a01fc9723b43265ffd1b2799f93dd99f94d0596c8ee70  CoinPortracker.apk
    ```
 3. **Confira o certificado de assinatura** (`apksigner verify --print-certs CoinPortracker.apk`):
-   - **DN:** `CN=CoinPortracker 11.0.0, O=CoinPortracker, C=BR`
-   - **SHA-256:** `f60c989a18307158f3988e30f1f95f304094399e996b84df1edee5d31bcda1ba`
-   - **SHA-1:** `b2b9fd2272bfa89d9b001f7188af0c676234b7b7`
+   - **DN:** `CN=CoinPortracker 12.0.0, O=CoinPortracker, C=BR`
+   - **SHA-256:** `df19972b9817017d76303057d814cc37cf0d5a678a6a96243eedaebf678fc615`
+   - **SHA-1:** `9f09a887af94c93e07a4a38b41086aa390216216`
 4. No Android **8.0+**, permita instalar apps desconhecidos se solicitado e conclua a instalação.
 
 ---
@@ -126,19 +131,19 @@ Testes opcionais: `-Plive=true` (consultas reais às redes) e `-Pshots=true` (re
 
 ## English
 
-**CoinPortracker** is a private, **watch-only**, open-source crypto portfolio tracker for Android built with Kotlin and Jetpack Compose (**v11.0.0**).
+**CoinPortracker** is a private, **watch-only**, open-source crypto portfolio tracker for Android built with Kotlin and Jetpack Compose (**v12.0.0**).
 
 - **Watch-only & Local-first:** paste public addresses only; private keys and seed phrases are rejected. All data stays encrypted locally using SQLCipher (AES-256) and Android Keystore. No account, no ads, no telemetry.
-- **v11.0.0 Settings, Web Terminal & Brand Refresh:** reorganized 4-group Settings (`Portfólio`, `Aparência e mídia`, `Conexão e PC`, `Segurança e app`), instant automatic balance sync via WebSocket + quick ticks, a complete 7-view Liquid Glass PC Web Dashboard (Overview, Assets + detail drawer, Real P&L, Wallets, Allocation SVG Donut, Staking, Activity, CSV export, 3 themes, `WakeLock` + `WifiLock`), and a smooth new geometric brand mark & rounded iconography.
-- **v10.0.0 Liquid Glass Design & P&L Accuracy:** layered translucent surfaces, floating Liquid Glass dock, uniform bento grids, cubic spline charts, live SOL staking valuation, chart-to-Real-P&L yield reconciliation, sub-interval `HistoryEngine` tracking, and proportional wallet/network P&L allocation.
+- **v12.0.0 120Hz Fluidity, Always-On Animations & Visual Audit:** removed low-power toggle and animation-disable options; recalibrated `Motion.kt` with spring physics, `Glass.kt` with `drawWithCache` zero-allocation rendering, `BottomBar` with `graphicsLayer` sliding lens, fixed `GoalCard` placement, gradient `PnlChart`, rounded `Donut`, `FlowRow` network pills in `AddWalletScreen`, vibrant `TokenIcon` gradients, and day-grouped `InsetGlassGroup` activity.
+- **v11.0.0 Settings, Web Terminal & Brand Refresh:** reorganized 4-group Settings, instant automatic balance sync via WebSocket + quick ticks, a complete 7-view Liquid Glass PC Web Dashboard (Overview, Assets + detail drawer, Real P&L, Wallets, Allocation SVG Donut, Staking, Activity, CSV export, 3 themes, `WakeLock` + `WifiLock`), and a smooth geometric brand mark.
 
-### Install & Verify (v11.0.0)
+### Install & Verify (v12.0.0)
 - **APK:** [`release/CoinPortracker.apk`](release/CoinPortracker.apk)
-- **APK SHA-256:** `efbe9fd36df3c1780514125be6574b63a61174fe8a511459c7390b4ca7df161f`
-- **Signing Cert SHA-256:** `f60c989a18307158f3988e30f1f95f304094399e996b84df1edee5d31bcda1ba`
-- **Signing Cert SHA-1:** `b2b9fd2272bfa89d9b001f7188af0c676234b7b7`
+- **APK SHA-256:** `82f8d9fd633094ce376a01fc9723b43265ffd1b2799f93dd99f94d0596c8ee70`
+- **Signing Cert SHA-256:** `df19972b9817017d76303057d814cc37cf0d5a678a6a96243eedaebf678fc615`
+- **Signing Cert SHA-1:** `9f09a887af94c93e07a4a38b41086aa390216216`
 
-If upgrading from **10.0.0** or earlier, export an encrypted full backup first, uninstall the old app, install **11.0.0**, and restore.
+If upgrading from **11.0.0** or earlier, export an encrypted full backup first, uninstall the old app, install **12.0.0**, and restore.
 
 ### Build & Test
 ```bash

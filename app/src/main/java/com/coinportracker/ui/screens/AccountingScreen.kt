@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,9 +85,17 @@ fun AccountingScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) 
             }
         }
         item(key = "export") {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { export("coinportracker-informe-${selYear}.csv", "CSV do informe salvo.") { TaxCsv.build(report).toByteArray(Charsets.UTF_8) } }, Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp), enabled = full != null, colors = cpButtonColors()) { Text("Exportar CSV", maxLines = 1) }
-                OutlinedButton(onClick = { export("coinportracker-informe-${selYear}.pdf", "PDF do informe salvo.") { TaxPdf.build(report) } }, Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp), enabled = full != null) { Text("Exportar PDF", maxLines = 1) }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { export("coinportracker-informe-${selYear}.csv", "CSV do informe salvo.") { TaxCsv.build(report).toByteArray(Charsets.UTF_8) } }, Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp), enabled = full != null, colors = cpButtonColors()) {
+                    Icon(Icons.Rounded.TableChart, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Exportar CSV", maxLines = 1)
+                }
+                OutlinedButton(onClick = { export("coinportracker-informe-${selYear}.pdf", "PDF do informe salvo.") { TaxPdf.build(report) } }, Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp), enabled = full != null) {
+                    Icon(Icons.Rounded.PictureAsPdf, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Exportar PDF", maxLines = 1)
+                }
             }
         }
         item(key = "bensTitle") { SectionTitle("Bens e Direitos — 31/12") }

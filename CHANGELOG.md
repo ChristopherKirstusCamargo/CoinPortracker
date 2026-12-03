@@ -1,5 +1,27 @@
 # Changelog
 
+## 12.0.0 — 03/12/2026
+
+**Assinatura de uso único**
+- APK oficial assinado com chave RSA 4096 gerada só para esta build (`CN=CoinPortracker 12.0.0, O=CoinPortracker, C=BR`), destruída em seguida.
+- SHA-256 do APK: `82f8d9fd633094ce376a01fc9723b43265ffd1b2799f93dd99f94d0596c8ee70`.
+- Certificado: SHA-256 `df19972b9817017d76303057d814cc37cf0d5a678a6a96243eedaebf678fc615` · SHA-1 `9f09a887af94c93e07a4a38b41086aa390216216`.
+- Quem já usa a 11.0.0 ou anterior precisa exportar o backup completo criptografado, desinstalar, instalar a 12.0.0 e restaurar.
+
+**Fluidez a 120 Hz & Animações sempre ativas**
+- Removido completamente o `"Modo de baixo consumo"` da interface (`Tema e animações` e `Sincronização`) e bloqueada a desativação de animações: `NumberAnim.NONE`, `ScreenAnim.NONE`, `LocalReducedMotion` e interruptores de desligamento de gráficos/listas foram removidos ou convertidos em animações ativas.
+- Motor `Motion.kt` recalibrado para 120 Hz com física por molas (`spring`), transições de abas imediatas sem flash em branco, e `reveal` / `staggeredEntrance` leves em GPU.
+- `BottomBar` em `AppRoot.kt` migrada para `graphicsLayer { translationX }` sem passagens de layout por quadro, com lente Liquid Glass em destaque ciano/índigo.
+- `Glass.kt` otimizado com `drawWithCache` (zero alocações de `Brush` por quadro) e `CpCard` sem `animateContentSize` em listas roláveis.
+
+**Polimento visual completo (auditoria tela a tela)**
+- **Início & Metas (`HomeScreen.kt`, `GoalUi.kt`):** removida a sobreposição do `GoalRing` sobre o cartão `PnlCard` (agora exibido como cartão dedicado `GoalCard` com anel em degradê ciano-violeta).
+- **Gráficos (`Charts.kt`):** `PnlChart` com preenchimento em degradê vertical suave (sem bloco plano) e `Donut` com extremidades arredondadas (`StrokeCap.Round`) e espaçamento limpo.
+- **Carteiras (`WalletsV2.kt`):** corrigido o texto esmagado de `"Avalanche"` em `AddWalletScreen` com `FlowRow` de pílulas Liquid Glass; cartões de carteiras com tintura por rede e ícones espaçados.
+- **Ativos (`Kit.kt`):** `TokenIcon` com gradientes vibrantes por token e anel especular; `RangeChips` com cápsula deslizante por mola; `Segments` com `FitText` sem cortes.
+- **Atividade & Contábil (`ActivityScreen.kt`, `AccountingScreen.kt`):** filtros compactos, transações agrupadas por dia em `InsetGlassGroup` com ícones squircle coloridos por tipo, e ícones nos botões de exportação CSV/PDF.
+- **Controles (`SettingsScreens.kt`, `AnimationsScreen.kt`):** `CpSwitch`, `RadioDot` e `SliderRow` atualizados com acento índigo luminoso.
+
 ## 11.0.0 — 02/12/2026
 
 **Assinatura de uso único**

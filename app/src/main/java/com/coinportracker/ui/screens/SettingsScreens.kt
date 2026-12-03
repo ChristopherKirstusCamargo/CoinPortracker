@@ -67,10 +67,11 @@ internal fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: 
 @Composable
 internal fun CpSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)? = null, enabled: Boolean = true) {
     val on = MaterialTheme.colorScheme.onSurface
+    val accent = com.coinportracker.ui.theme.Palette.Indigo
     Switch(checked, onChange, enabled = enabled, colors = SwitchDefaults.colors(
-        checkedTrackColor = MaterialTheme.colorScheme.primary, checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedBorderColor = MaterialTheme.colorScheme.primary,
-        uncheckedTrackColor = LocalExtra.current.cardHigh, uncheckedThumbColor = on.copy(alpha = 0.85f), uncheckedBorderColor = on.copy(alpha = 0.6f),
-        disabledCheckedTrackColor = on.copy(alpha = 0.18f), disabledCheckedThumbColor = on.copy(alpha = 0.35f),
+        checkedTrackColor = accent, checkedThumbColor = androidx.compose.ui.graphics.Color.White, checkedBorderColor = accent.copy(alpha = 0.7f),
+        uncheckedTrackColor = LocalExtra.current.cardHigh, uncheckedThumbColor = on.copy(alpha = 0.85f), uncheckedBorderColor = on.copy(alpha = 0.32f),
+        disabledCheckedTrackColor = accent.copy(alpha = 0.25f), disabledCheckedThumbColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f),
         disabledUncheckedTrackColor = androidx.compose.ui.graphics.Color.Transparent, disabledUncheckedThumbColor = on.copy(alpha = 0.2f), disabledUncheckedBorderColor = on.copy(alpha = 0.15f)))
 }
 
@@ -124,8 +125,8 @@ enum class SettingsCat(val key: String, val title: String, val icon: androidx.co
 private fun summary(c: SettingsCat, h: com.coinportracker.data.HubState): String {
     val st = h.settings
     return when (c) {
-        SettingsCat.APPEARANCE -> if (st.lowPower) "Tema ${st.theme.label.lowercase()} · baixo consumo" else "Tema ${st.theme.label.lowercase()} · ${com.coinportracker.ui.screens.speedLabel(st.anim.speed)}"
-        SettingsCat.ANIMATIONS -> if (st.lowPower) "Desligadas no modo de baixo consumo" else st.anim.number.label + " · " + com.coinportracker.ui.screens.speedLabel(st.anim.speed)
+        SettingsCat.APPEARANCE -> "Tema ${st.theme.label.lowercase()} · ${com.coinportracker.ui.screens.speedLabel(st.anim.speed)}"
+        SettingsCat.ANIMATIONS -> st.anim.number.label + " · " + com.coinportracker.ui.screens.speedLabel(st.anim.speed)
         SettingsCat.CURRENCY -> if (st.baseCurrency == Currency.BRL) "Real (R$)" else "Dólar (US$)"
         SettingsCat.BANNER -> if (!st.banner.enabled) "Desligado" else "Ligado · opacidade ${(st.banner.opacity * 100).toInt()}%" + (if (st.banner.hideOverlays) " · sem textos" else "") + if (st.upscaleMedia) " · HD" else ""
         SettingsCat.ROLL -> com.coinportracker.settings.RollRules.summary(st.roll)
@@ -280,9 +281,6 @@ fun SettingsCategoryScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostContro
                         ChoiceRow(null, ThemeMode.entries, st.theme, { it.label }) { t -> vm.updateSettings { it.copy(theme = t) } }
                     }
                     AnimationsSection(vm)
-                    Group("Desempenho") {
-                        SwitchRow("Modo de baixo consumo", "Desliga animações, vídeo e upscale para poupar bateria.", st.lowPower) { v -> vm.updateSettings { it.copy(lowPower = v) } }
-                    }
                 }
                 SettingsCat.ANIMATIONS -> AnimationsSection(vm)
                 SettingsCat.CURRENCY -> Group("Moeda principal") {
@@ -305,7 +303,6 @@ fun SettingsCategoryScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostContro
                     Group("Sincronização automática") {
                         Note("Os saldos e cotações são atualizados automaticamente em tempo real com baixo consumo de dados.")
                         SwitchRow("Ocultar saldos pequenos", "Abaixo de US$ 1", st.hideSmallBalances) { v -> vm.updateSettings { it.copy(hideSmallBalances = v) } }
-                        SwitchRow("Modo de baixo consumo", "Desliga animações, vídeo e o upscale, e atualiza com menos frequência.", st.lowPower) { v -> vm.updateSettings { it.copy(lowPower = v) } }
                     }
                 }
                 SettingsCat.SECURITY, SettingsCat.PRIVACY -> SecuritySection(vm, nav)
@@ -466,7 +463,7 @@ fun BannerSettingsScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostControll
                     }
                 }
                 if (!isVideoSrc) {
-                    SwitchRow("Melhorar resolução", if (st.lowPower) "Pausado enquanto o modo de baixo consumo estiver ligado" else "IA no aparelho · em segundo plano", st.upscaleMedia) { on -> vm.updateSettings { it.copy(upscaleMedia = on) } }
+                    SwitchRow("Melhorar resolução", "IA no aparelho · em segundo plano", st.upscaleMedia) { on -> vm.updateSettings { it.copy(upscaleMedia = on) } }
                     androidx.compose.animation.AnimatedVisibility(st.upscaleMedia) { com.coinportracker.ui.components.HdStatusCard(src, st.upscaleMedia) }
                 }
                 VideoJobRow(ctx)
@@ -507,7 +504,7 @@ private fun SliderRow(title: String, value: String, v: Float, range: ClosedFloat
     Column(Modifier.padding(top = 8.dp)) {
         Row { Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f)); Text(value, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Slider(v.coerceIn(range.start, range.endInclusive), onChange, valueRange = range,
-            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = LocalExtra.current.cardHigh))
+            colors = SliderDefaults.colors(thumbColor = androidx.compose.ui.graphics.Color.White, activeTrackColor = com.coinportracker.ui.theme.Palette.Indigo, inactiveTrackColor = LocalExtra.current.cardHigh))
     }
 }
 

@@ -38,22 +38,44 @@ fun HubState.goalProgress(): Pair<BigDecimal, Double>? {
 }
 
 @Composable
-fun GoalRing(h: HubState, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun GoalRing(h: HubState, onOpen: () -> Unit, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 42.dp) {
     val g = h.goalProgress() ?: return
     val frac = g.second.toFloat().coerceIn(0f, 1f)
-    val reduced = LocalReducedMotion.current
-    val anim by animateFloatAsState(if (reduced) frac else frac, com.coinportracker.ui.theme.Motion.spatial(), label = "goal")
-    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
-    val fill = MaterialTheme.colorScheme.onSurface
-    Box(modifier.size(44.dp).clip(CircleShape).clickable(onClick = onOpen), contentAlignment = Alignment.Center) {
+    val anim by animateFloatAsState(frac, com.coinportracker.ui.theme.Motion.spatial(), label = "goal")
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+    val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(com.coinportracker.ui.theme.Palette.Cyan, com.coinportracker.ui.theme.Palette.Violet)
+    )
+    Box(modifier.size(size).clip(CircleShape).clickable(onClick = onOpen), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val sw = 3.5.dp.toPx()
             val inset = sw / 2
-            val arc = Size(size.width - sw, size.height - sw)
+            val arc = Size(this.size.width - sw, this.size.height - sw)
             drawArc(track, -90f, 360f, false, Offset(inset, inset), arc, style = Stroke(sw, cap = StrokeCap.Round))
-            if (anim > 0f) drawArc(fill, -90f, 360f * anim, false, Offset(inset, inset), arc, style = Stroke(sw, cap = StrokeCap.Round))
+            if (anim > 0f) drawArc(brush, -90f, 360f * anim, false, Offset(inset, inset), arc, style = Stroke(sw, cap = StrokeCap.Round))
         }
-        Text("${(g.second * 100).toInt().coerceIn(0, 100)}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text("${(g.second * 100).toInt().coerceIn(0, 100)}%", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+@Composable
+fun GoalCard(h: HubState, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val g = h.goalProgress() ?: return
+    val pct = (g.second * 100).toInt().coerceIn(0, 100)
+    com.coinportracker.ui.components.CpCard(
+        modifier = modifier,
+        onClick = onOpen,
+        padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        accentTint = com.coinportracker.ui.theme.Palette.Cyan,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GoalRing(h, onOpen, size = 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Meta de patrimônio", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${Fmt.money(g.first, h.settings.goalCurrency, h.hide)} · $pct% concluído", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            }
+        }
     }
 }
 

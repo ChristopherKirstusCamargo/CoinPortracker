@@ -68,7 +68,7 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val st by vm.hub.collectAsStateWithLifecycle()
-            CoinPortrackerTheme(st.settings.theme, reduceMotion = st.settings.lowPower, lowPower = st.settings.lowPower, anim = st.settings.anim) {
+            CoinPortrackerTheme(st.settings.theme, reduceMotion = false, lowPower = false, anim = st.settings.anim) {
                 val isLocked by locked
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     // o estado de bloqueio vem direto das configurações (o hub pode emitir antes com valores padrão)
