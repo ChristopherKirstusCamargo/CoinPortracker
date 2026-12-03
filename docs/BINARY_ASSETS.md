@@ -16,33 +16,36 @@ Estes arquivos fazem parte do código-fonte e são necessários para compilar. T
 | `app/src/main/assets/tokenlists/ethereum.json.gz` | 329273 | `e258acb63c363a8fe1c285ecd9566440a49940ebe5807781e6c37fcdd4e72498` |
 | `app/src/main/assets/tokenlists/optimistic-ethereum.json.gz` | 49836 | `91802f341d4705fcefc8ab16c4f9713bd5d4713b9c4ae3a4e512b79f1ad88a5b` |
 | `app/src/main/assets/tokenlists/polygon-pos.json.gz` | 44998 | `ea835dfba5604ceab080684dbfa770cbb89ce631ad3dd3c00c2334fb5aed9510` |
-| `app/src/main/res/drawable-nodpi/splash_mark.png` | 14122 | `facd66093f19536b710b727e340bc6471a9712248362e5f31a8ad9e678519fa2` |
+| `app/src/main/res/drawable-nodpi/splash_mark.png` | 8064 | `c7eef0874b33a22f0b3b2642eaaf7fcb2ea1f8fc6a1c0521265d8613397db885` |
+| `app/src/main/res/drawable/splash_mark.png` | 8064 | `c7eef0874b33a22f0b3b2642eaaf7fcb2ea1f8fc6a1c0521265d8613397db885` |
 | `app/src/main/res/font/great_vibes.ttf` | 457588 | `8d509802186f1b51572531ecf313e8098f9a5bfdfaca93f0c9b34467f9982d15` |
 | `app/src/main/res/font/inter_bold.ttf` | 73356 | `36df29ba0ae852737f6c39620e6249c3395b831facde2477b84f75a74015ae02` |
 | `app/src/main/res/font/inter_display_semibold.ttf` | 73392 | `e2f20e54ce4c07188faf8ae35ca11c41413406deb595a109d0865e916e453760` |
 | `app/src/main/res/font/inter_medium.ttf` | 72688 | `1ab0c9bb0cd6cd99cc33839ce0e54ad1960870b2aaca0c2f0182ce8b3a664790` |
 | `app/src/main/res/font/inter_regular.ttf` | 71852 | `f4680c50bd91da5636d21c196df8368763794f4886846d68cbbdc653d387f74b` |
 | `app/src/main/res/font/inter_semibold.ttf` | 73388 | `93f3ce913fca6d1ee315f30bf712e24661f82c02b28380ab07205899cc703b97` |
-| `app/src/main/res/mipmap-hdpi/ic_launcher.png` | 4717 | `c2bf17d99962812c5d9fec8fd27acddc019c499b58b316be81cc8a19d5e073ba` |
-| `app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png` | 3646 | `972572470a61e98169c320afa5b8a076ba8a99ff75ca1fc65d7496437558c06c` |
-| `app/src/main/res/mipmap-hdpi/ic_launcher_monochrome.png` | 3646 | `972572470a61e98169c320afa5b8a076ba8a99ff75ca1fc65d7496437558c06c` |
-| `app/src/main/res/mipmap-hdpi/ic_launcher_round.png` | 5282 | `5d6a3e75cedf36b861b449d719ec1f4aae2442989da2a4a0791d7a10998ebca8` |
-| `app/src/main/res/mipmap-mdpi/ic_launcher.png` | 2903 | `414e6e39106aad38ae9e50b04db1e78eea73882aed3fc4164bbe58ed9584e62f` |
-| `app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png` | 2177 | `792bc8fb8520fb64ddc4642f9681e6d58f329a86d06aa6f0c366013ae6278047` |
-| `app/src/main/res/mipmap-mdpi/ic_launcher_monochrome.png` | 2177 | `792bc8fb8520fb64ddc4642f9681e6d58f329a86d06aa6f0c366013ae6278047` |
-| `app/src/main/res/mipmap-mdpi/ic_launcher_round.png` | 3233 | `a1b8db27f6d656dd3fe19f0451dade7b587b6c891889acdd3818e8b835054ae8` |
-| `app/src/main/res/mipmap-xhdpi/ic_launcher.png` | 6554 | `e67218e2ee2242e826625ce67844170bbd4e2c21aeb22e4a02de239945381794` |
-| `app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png` | 5377 | `d89eb02709518365e659d92779db02bd19f4606b54b401549c845e1a6963ba25` |
-| `app/src/main/res/mipmap-xhdpi/ic_launcher_monochrome.png` | 5377 | `d89eb02709518365e659d92779db02bd19f4606b54b401549c845e1a6963ba25` |
-| `app/src/main/res/mipmap-xhdpi/ic_launcher_round.png` | 7471 | `d9cfc43044da3435f4e39676500a6242ab3fad5f599c91d232bae179a7f6fd38` |
-| `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` | 10424 | `86ee3414404e6ebe9dcf3c44596920107013fe67c2d6404a16023cacb0964f7b` |
-| `app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png` | 9559 | `af84fdd2cc1326a3d56da7516c17ade8792221a5af4d4f5d940797d28d43f3ed` |
-| `app/src/main/res/mipmap-xxhdpi/ic_launcher_monochrome.png` | 9559 | `af84fdd2cc1326a3d56da7516c17ade8792221a5af4d4f5d940797d28d43f3ed` |
-| `app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png` | 11954 | `668571aef2c023ecd77bc2f5a75c5fa0b147297c72aaac31a85669ef37e3a846` |
-| `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` | 14576 | `ecb537a1de7a8b8e35d2a6766d5aa0e265369f83b7fba50b8a6c5ae3c276d0a3` |
-| `app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png` | 14122 | `facd66093f19536b710b727e340bc6471a9712248362e5f31a8ad9e678519fa2` |
-| `app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png` | 14122 | `facd66093f19536b710b727e340bc6471a9712248362e5f31a8ad9e678519fa2` |
-| `app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png` | 16524 | `b0c34269a8ad85ae37a7af806cd20c174cd1163bc946e2a48bcd4ec432ef844e` |
+| `app/src/main/res/mipmap-hdpi/ic_launcher.png` | 5783 | `3bcf36dc985999161d5297a7ed2519d97198d13079b6f882d29a6afde30b5c62` |
+| `app/src/main/res/mipmap-hdpi/ic_launcher_round.png` | 6504 | `d149b55852f71d67d85bc5b186a9ade51fa3b6795e288a6a151ec413744d5786` |
+| `app/src/main/res/mipmap-mdpi/ic_launcher.png` | 3464 | `047a4ac4f46169036e689a97b158cc19a687a2060fbbdb31025495ad2bc12a62` |
+| `app/src/main/res/mipmap-mdpi/ic_launcher_round.png` | 3970 | `5626943f9d7d470cd4a3692cc6d1d32878aa2aeb670a7450bf41ac3f431f6c60` |
+| `app/src/main/res/mipmap-xhdpi/ic_launcher.png` | 8134 | `0ea0b695d5feb76218e173f53d220bebc32a8c9b03828f89d9bbc579f5c74330` |
+| `app/src/main/res/mipmap-xhdpi/ic_launcher_round.png` | 9048 | `c9d773231257bd0991b94651073e8207cdadcc269b4a4cccc606a61390a2258a` |
+| `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` | 13062 | `cef01a0ef8af42e9f27d2026360eb98dbb67d59d59d2918b19fba9b43969a159` |
+| `app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png` | 14585 | `03cafef53fcf3dce5acab69ada7ab9805feb1ab0b226ab890a3a2651239faf3a` |
+| `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` | 18314 | `9a12a300dd1023e4d321a4ce87717a6567b6a2ae6001a9c1ef6200475275a202` |
+| `app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png` | 20163 | `7bce10626038f5941df1851ffa3ff8788ec0c917d6dc629f145276116866f603` |
+| `design/icon/ic_launcher_512.png` | 33910 | `aac235cb60c37120a8e27a50e5fb1318db3c3e8c41cf8479e74aaf1e5e86d2ff` |
+| `design/icon/preview.png` | 195982 | `7d57b216b91bb231edb4dc9376f9abbc4ead20e254c6cda87543edde5ab2ae58` |
+| `docs/screenshots/ajustes.jpg` | 70071 | `a0087e6820690e0e6645ea9918c72da52714c7608c38f5bf868f2f9c0fb6b95b` |
+| `docs/screenshots/alertas.jpg` | 43438 | `689a7c4c749cd719aa8e5babda1bfc0ffe6859efdaeffe60f563d0915cc8effd` |
+| `docs/screenshots/analise.jpg` | 68140 | `e185ae0903607e26038d433224d81e679a9e351ae422779ffb9c859526a09e6a` |
+| `docs/screenshots/atividade.jpg` | 79044 | `71c2ef94dffcc19c392a940fba8f0fd3f18749b8c8bac1830e410675be7908ec` |
+| `docs/screenshots/ativo_detalhe.jpg` | 64104 | `c8fa0b9a77592d3442c9bc4ff90d13f4287fba4a4bb3806b4d32f3e07f043136` |
+| `docs/screenshots/ativos.jpg` | 81446 | `fbd76180dccc945469f32f747647d2312ae124fa552d2c1549f6e334ca313fe9` |
+| `docs/screenshots/inicio.jpg` | 77705 | `ce8419a7f26e01bf916103e51a51bf51e405444692413e5d9ad4ed8408597a2e` |
+| `docs/screenshots/inicio_tema_claro.jpg` | 70955 | `88a61d259e13e0d46c05d2c5187fbb7381f41db1c93848a859d3df5f54f90402` |
+| `docs/screenshots/lucro_prejuizo.jpg` | 79641 | `e7c7ab50217a12b2b8ae137818a477566eace9ca320ea4eb6f093d959fcb816a` |
+| `docs/screenshots/seguranca_backup.jpg` | 51067 | `050e40fb329d8564924603b71bdf36bfbe42aaba13b1f6866b126ae31f2630fd` |
 | `gradle/wrapper/gradle-wrapper.jar` | 43583 | `2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046` |
 
 Origem:
@@ -51,4 +54,5 @@ Origem:
 - Modelos de super-resolução (`sr/*.tflite`, licença em `app/src/main/assets/sr/LICENSE.txt`): convertidos com os scripts de `tools/`, ver [SUPER_RESOLUTION.md](SUPER_RESOLUTION.md).
 - Listas de tokens (`tokenlists/*.json.gz`): listas públicas embutidas para uso offline.
 - `gradle-wrapper.jar`: Gradle Wrapper oficial.
-- Ícones, marca da abertura e GIF padrão do banner: recursos do app.
+- Ícones, marca da abertura e GIF padrão do banner: recursos do app. O ícone é gerado pelos scripts de [`design/icon`](../design/icon) (vetores em `res/drawable/ic_cp_*.xml`).
+- Capturas em `docs/screenshots`: renderizadas pelos testes de captura (`-Pshots=true`).

@@ -1,5 +1,35 @@
 # Changelog
 
+## 14.0.0 — 03/12/2026
+
+**Assinatura**
+- APK oficial assinado com a chave de release do projeto (`release.jks`, mantida fora do repositório). Certificado: SHA-256 `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c` · SHA-1 `e4c213e85fd214d44620c17a1037b41c86b97425`.
+- SHA-256 do APK: `05f3e7cc0704da3cdf118095a384b70c293db758deb51d5721c3177eaa090ccc`.
+- As versões 10.0.0 a 13.0.0 foram assinadas com chaves de uso único. Por isso, quem usa uma delas precisa exportar o backup completo criptografado, desinstalar, instalar a 14.0.0 e restaurar o backup. Versões futuras assinadas com esta mesma chave poderão ser instaladas por cima da 14.0.0.
+
+**Redesenho completo "Noir Glass"**
+- Nova paleta neutra em preto, grafite e branco nos três temas (`Escuro`, `Preto` e `Claro`). Verde e vermelho ficam só para lucro e prejuízo; logos de tokens e redes continuam com as cores originais, como conteúdo.
+- Vidro com desfoque real (`RenderEffect`, Android 12+, via [Haze](https://github.com/chrisbanes/haze)) no dock flutuante e nos chips sobre o banner. No Android 8 a 11 o vidro usa um véu translúcido equivalente.
+- Material de vidro (`liquidGlass`) monocromático, com borda especular direcional, faixa de luz interna e contorno escuro fino. Cartões usam material fosco em cache, sem desfoque por item, para manter a rolagem a 120 Hz.
+- Dock reconstruído: cápsula de 68 dp que desfoca o conteúdo passando por baixo, lente que estica na direção do movimento e assenta por mola, e ícone preenchido com rótulo em negrito na aba ativa. O conteúdo das abas reserva o espaço do dock.
+- Início: chips de resultado e de moeda em vidro claro sobre o GIF ou a foto. Os botões Receber, Contábil, Mercado e Carteiras viram botões circulares de vidro, e o gráfico fica monocromático.
+- Gráficos de linha em branco (preto no tema claro) com degradê. Rosca de alocação em escala de cinzas com tons distintos; anel de Metas monocromático.
+- Seletores em cápsula branca com texto preto e indicador deslizante por mola; cabeçalhos das abas com títulos maiores.
+- Interruptores: ligado = trilho claro com polegar escuro; desligado = polegar claro com contorno forte, ainda com aparência de ativo; cinza apenas quando desabilitado.
+- Ajustes com badges de categoria monocromáticos em vidro.
+
+**Movimento**
+- Tokens de mola do Material 3 Expressive em `Motion.kt` (`spatialFast`, `spatial`, `spatialSlow`, `effects*`), com resposta igual ou mais rápida que a 13.0.0 em todos os casos.
+- Troca de abas com fade e leve escala, telas internas com deslize, escala e fade por mola; entrada escalonada das listas com escala sutil; pressão dos botões mais firme.
+
+**Ícone novo**
+- Refeito do zero em vetor: "C" em pincelada branca com seta ascendente sobre preto. Ícone adaptativo (frente, fundo e camada monocromática para ícones temáticos do Android 13+), dentro da zona segura, PNGs legados em todas as densidades, PNG 512 px para loja e SVGs em [`design/icon`](design/icon), junto com os scripts que o geram.
+
+**Testes**
+- `NoirGlassTest`: contraste de texto, legibilidade de lucro e prejuízo, cromia neutra, escala de alocação, estados dos interruptores, tokens de movimento sem regressão, camadas e zona segura do ícone, uso do desfoque real.
+- `DockHostTest` (espaço reservado, abas e navegação pelo dock) e `SwitchRowTest` (estado anunciado e alternância).
+- Capturas de tela renderizadas com renderizador por hardware no Robolectric, para incluir o desfoque.
+
 ## 13.0.0 — 03/12/2026
 
 **Assinatura de uso único**
