@@ -170,7 +170,7 @@ private fun StakeSummaryRow(sv: com.coinportracker.data.StakeView, h: com.coinpo
         Column(Modifier.weight(1f)) {
             Text("Recompensas de staking", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(wallet ?: "Staking", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Acumulado desde o início · fora do resultado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Desde o início · não entra no resultado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 140.dp)) {

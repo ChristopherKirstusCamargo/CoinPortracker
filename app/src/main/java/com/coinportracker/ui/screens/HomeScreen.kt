@@ -429,10 +429,9 @@ fun ChartCard(h: HubState, chart: ChartData?, range: ChartRange, onRange: (Chart
                     if (!showRealHead) add("Total vs investido ${h.investedMoney(real.result, signed = true)} (${pctOf(real.resultPct)})")
                     add("Investido " + h.investedMoney(real.invested))
                     add("Valor atual " + h.investedMoney(real.value))
-                    if (real.income > 0.005) add("Staking " + h.investedMoney(real.income) + " fora do resultado")
+                    if (real.income > 0.005) add("Não inclui staking de " + h.investedMoney(real.income))
                 } else if (res != null) {
-                    if (kotlin.math.abs(res.netFlowsUsd) >= 0.5) add((if (res.netFlowsUsd >= 0) "Aportes " else "Retiradas ") + h.chartMoney(kotlin.math.abs(res.netFlowsUsd), data.currency) + " fora do resultado")
-                    if (res.incomeUsd >= 0.01) add("Staking " + h.chartMoney(res.incomeUsd, data.currency) + " fora do resultado")
+                    footnoteExcluded(h, res, data.currency)?.let { add(it) }
                 }
                 if (res?.partial == true) add(res.reliableFrom?.let { "Histórico desde " + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(dayFmt) } ?: "Histórico parcial em algumas redes")
                 if (res == null) data?.source?.let { add(it) }
@@ -447,6 +446,18 @@ fun ChartCard(h: HubState, chart: ChartData?, range: ChartRange, onRange: (Chart
 internal fun ChartRange.periodLabel(): String = when (this) {
     ChartRange.D1 -> "em 24 h"; ChartRange.W1 -> "em 7 dias"; ChartRange.M1 -> "em 30 dias"; ChartRange.Y1 -> "em 1 ano"; else -> "desde o início"
 }
+
+/** Rodapé curto: explica o que o número de mercado não inclui, sem jargão. */
+internal fun footnoteExcluded(h: com.coinportracker.data.HubState, res: com.coinportracker.history.HistoryResult, currency: Currency?): String? {
+    val bits = buildList {
+        if (kotlin.math.abs(res.netFlowsUsd) >= 0.5)
+            add((if (res.netFlowsUsd >= 0) "aportes de " else "retiradas de ") + h.chartMoney(kotlin.math.abs(res.netFlowsUsd), currency))
+        if (res.incomeUsd >= 0.01) add("staking de " + h.chartMoney(res.incomeUsd, currency))
+    }
+    if (bits.isEmpty()) return null
+    return "Não inclui " + if (bits.size == 1) bits[0] else bits.dropLast(1).joinToString(", ") + " nem " + bits.last()
+}
+
 
 @Composable
 private fun PnlCard(h: HubState, onOpen: () -> Unit) {

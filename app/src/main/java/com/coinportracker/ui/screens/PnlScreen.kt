@@ -149,7 +149,7 @@ fun PnlScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                             }
                         }
                         if (diffUsd != null) {
-                            Text("P&L no ponto: ${h.chartMoney(diffUsd, cd?.currency, signed = true)}", style = MaterialTheme.typography.labelMedium, color = changeColor(upOf(diffUsd)))
+                            Text("Neste ponto: ${h.chartMoney(diffUsd, cd?.currency, signed = true)}", style = MaterialTheme.typography.labelMedium, color = changeColor(upOf(diffUsd)))
                         }
                     } else {
                         Text("Resultado real", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -197,19 +197,19 @@ fun PnlScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                     if (real.peakProfit > 0.005) KeyValue("Lucro máximo ${range.periodLabel()}", h.investedMoney(real.peakProfit, signed = true), changeColor(true))
                     if (real.givenBack > 0.005) KeyValue("Devolvido ${range.periodLabel()}", h.investedMoney(-real.givenBack, signed = true), changeColor(false))
                     val f = h.investedFx() ?: 1.0
-                    val mkt = cd?.result?.takeIf { range == ChartRange.ALL }?.marketUsd?.times(f)
+                    val mkt = cd?.result?.takeIf { range == ChartRange.ALL }?.pnlUsd?.times(f)
                     if (mkt != null) {
                         KeyValue("Valorização (preço)", h.investedMoney(mkt, signed = true), changeColor(upOf(mkt)))
                         val other = real.result - mkt
                         if (kotlin.math.abs(other) >= 0.5) KeyValue("Outros (taxas, ajustes)", h.investedMoney(other, signed = true), changeColor(upOf(other)))
                         if (real.income > 0.005) {
                             Hairline(Modifier.padding(vertical = 4.dp))
-                            KeyValue("Rendimentos de staking (fora do P&L)", h.investedMoney(real.income, signed = true), changeColor(upOf(real.income)))
+                            KeyValue("Staking (não entra no resultado)", h.investedMoney(real.income, signed = true), changeColor(upOf(real.income)))
                         }
                     } else if (real.income > 0.005) {
                         KeyValue("Valorização", h.investedMoney(real.market, signed = true), changeColor(upOf(real.market)))
                         Hairline(Modifier.padding(vertical = 4.dp))
-                        KeyValue("Rendimentos de staking (fora do P&L)", h.investedMoney(real.income, signed = true), changeColor(upOf(real.income)))
+                        KeyValue("Staking (não entra no resultado)", h.investedMoney(real.income, signed = true), changeColor(upOf(real.income)))
                     }
                     if (real.breakEvenPct > 0) KeyValue("Alta para empatar", Fmt.pct(BigDecimal.valueOf(real.breakEvenPct)))
                     real.maxDrawdown?.takeIf { it > 0.0005 }?.let { KeyValue("Maior queda ${range.periodLabel()}", "-" + Fmt.num(it * 100, 1) + "%", changeColor(false)) }
@@ -233,9 +233,9 @@ fun PnlScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                 if (real == null) { Spacer(Modifier.height(12.dp)); RangeChips(ChartRange.entries, range, { it.label }, vm::setRange) }
                 if (res != null) {
                     Spacer(Modifier.height(10.dp))
-                    KeyValue("Efeito de preço", h.chartMoney(res.marketUsd, data.currency, signed = true), changeColor(upOf(res.marketUsd)))
+                    KeyValue("Valorização por preço", h.chartMoney(res.pnlUsd, data.currency, signed = true), changeColor(upOf(res.pnlUsd)))
                     KeyValue("Rendimentos de staking no período", h.chartMoney(res.incomeUsd, data.currency, signed = true), changeColor(upOf(res.incomeUsd)))
-                    KeyValue("Aportes líquidos (fora)", h.chartMoney(res.netFlowsUsd, data.currency, signed = true))
+                    KeyValue("Aportes no período (não entram)", h.chartMoney(res.netFlowsUsd, data.currency, signed = true))
                     KeyValue("Valor no início", h.chartMoney(res.first, data.currency))
                     KeyValue("Valor agora", h.chartMoney(res.last, data.currency))
                     if (res.partial && res.reliableFrom != null) Text("Histórico desde ${Fmt.date(res.reliableFrom)}",

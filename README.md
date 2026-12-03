@@ -76,7 +76,7 @@ Detalhes em [CHANGELOG.md](CHANGELOG.md).
 1. Baixe `CoinPortracker.apk` na [release mais recente](https://github.com/ChristopherKirstusCamargo/CoinPortracker/releases/latest) ou em [`release/`](release/CoinPortracker.apk).
 2. Confira o SHA-256 contra [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
    ```text
-   05f3e7cc0704da3cdf118095a384b70c293db758deb51d5721c3177eaa090ccc  CoinPortracker.apk
+   c0276e74327d0b3c770ce6589b2d4a44f84a806684d1b60126fb882836d02b2c  CoinPortracker.apk
    ```
 3. Confira o certificado (`apksigner verify --print-certs CoinPortracker.apk`):
    - SHA-256: `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`
@@ -131,7 +131,7 @@ Licenciado sob [Apache-2.0](LICENSE).
 ### Install and verify
 
 - **APK:** [latest release](https://github.com/ChristopherKirstusCamargo/CoinPortracker/releases/latest) or [`release/CoinPortracker.apk`](release/CoinPortracker.apk)
-- **APK SHA-256:** `05f3e7cc0704da3cdf118095a384b70c293db758deb51d5721c3177eaa090ccc`
+- **APK SHA-256:** `c0276e74327d0b3c770ce6589b2d4a44f84a806684d1b60126fb882836d02b2c`
 - **Signing certificate SHA-256:** `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`
 
 Versions 10.0.0–13.0.0 were signed with single-use keys. To upgrade, export the encrypted full backup, uninstall, install 14.0.0 and restore.

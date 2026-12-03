@@ -91,9 +91,30 @@ data class HistoryResult(
      * v5: o rendimento de staking fica fora, como no Resultado real (regra do usuário); ele aparece à parte em [incomeUsd].
      * Assim o % (TWR, que já era só preço) e o valor contam a mesma história e batem com a variação do Resultado real.
      */
-    val pnlUsd: Double? get() = if (points.size >= 2) marketUsd else null
+    /** A série de ganho foi preenchida pelo motor (não é o default vazio). */
+    val hasGainSeries: Boolean get() = points.size >= 2 && gainSeries.size == points.size
+
+    /**
+     * Ganho de mercado do período, em USD.
+     * Se o motor preencheu [gainSeries], usa [marketUsd] (pode ser zero de verdade).
+     * Caso contrário, estima pela variação da série descontando aportes/retiradas e staking,
+     * para o destaque nunca ficar em zero enquanto o gráfico se move.
+     */
+    val pnlUsd: Double? get() {
+        if (points.size < 2) return null
+        if (hasGainSeries) return marketUsd
+        val a = first ?: return null
+        val b = last ?: return null
+        return b - a - netFlowsUsd - incomeUsd
+    }
     /** Retorno do período ponderado no tempo (não é distorcido por aportes no meio do período). */
-    val pnlPct: Double? get() = if (points.size >= 2) twrPct else null
+    val pnlPct: Double? get() {
+        if (points.size < 2) return null
+        twrPct?.let { return it }
+        val a = first ?: return null
+        val p = pnlUsd ?: return null
+        return if (kotlin.math.abs(a) > 1e-9) p / a * 100 else null
+    }
 }
 
 /** Livro de preços históricos por chave (séries ordenadas por tempo). */

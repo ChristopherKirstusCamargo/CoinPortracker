@@ -162,7 +162,8 @@ class ScreenshotTest {
                       content: @androidx.compose.runtime.Composable (UiModel, androidx.navigation.NavHostController) -> Unit) {
         val h = tweak(sample(theme, scale))
         val pts = series(60, h.agg.totalUsd * 0.78, h.agg.totalUsd, 3)
-        val fake = Fake(h, pts, chart?.invoke(h), range, alerts)
+        // Série padrão com ganho de mercado, aportes e staking preenchidos (o destaque acompanha o período).
+        val fake = Fake(h, pts, chart?.invoke(h) ?: pnlChart(h, range, 0.4, 10.0, 0.12, 7), range, alerts)
         rule.mainClock.autoAdvance = false
         rule.setContent {
             val d0 = androidx.compose.ui.platform.LocalDensity.current

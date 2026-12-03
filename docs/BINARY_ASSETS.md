@@ -39,12 +39,12 @@ Estes arquivos fazem parte do código-fonte e são necessários para compilar. T
 | `docs/screenshots/ajustes.jpg` | 70071 | `a0087e6820690e0e6645ea9918c72da52714c7608c38f5bf868f2f9c0fb6b95b` |
 | `docs/screenshots/alertas.jpg` | 43438 | `689a7c4c749cd719aa8e5babda1bfc0ffe6859efdaeffe60f563d0915cc8effd` |
 | `docs/screenshots/analise.jpg` | 68140 | `e185ae0903607e26038d433224d81e679a9e351ae422779ffb9c859526a09e6a` |
-| `docs/screenshots/atividade.jpg` | 79044 | `71c2ef94dffcc19c392a940fba8f0fd3f18749b8c8bac1830e410675be7908ec` |
+| `docs/screenshots/atividade.jpg` | 79008 | `43a43bbbacd8d2a4da843d60fb3ad95e13c3cbc773a90602c84522f273be52ea` |
 | `docs/screenshots/ativo_detalhe.jpg` | 64104 | `c8fa0b9a77592d3442c9bc4ff90d13f4287fba4a4bb3806b4d32f3e07f043136` |
 | `docs/screenshots/ativos.jpg` | 81446 | `fbd76180dccc945469f32f747647d2312ae124fa552d2c1549f6e334ca313fe9` |
-| `docs/screenshots/inicio.jpg` | 77705 | `ce8419a7f26e01bf916103e51a51bf51e405444692413e5d9ad4ed8408597a2e` |
-| `docs/screenshots/inicio_tema_claro.jpg` | 70955 | `88a61d259e13e0d46c05d2c5187fbb7381f41db1c93848a859d3df5f54f90402` |
-| `docs/screenshots/lucro_prejuizo.jpg` | 79641 | `e7c7ab50217a12b2b8ae137818a477566eace9ca320ea4eb6f093d959fcb816a` |
+| `docs/screenshots/inicio.jpg` | 77598 | `0261cf9c731bbda20ab42927464fb4356fd5cfb9907a30df0adcf696703e0647` |
+| `docs/screenshots/inicio_tema_claro.jpg` | 71696 | `e57be0155191f0da53cbcd4b0b554566ace647208885102fa8da41f33048a5fd` |
+| `docs/screenshots/lucro_prejuizo.jpg` | 84673 | `0f6e48b105aec53338e731751d80967481f3df7654fbc12248ce1047744e8889` |
 | `docs/screenshots/seguranca_backup.jpg` | 51067 | `050e40fb329d8564924603b71bdf36bfbe42aaba13b1f6866b126ae31f2630fd` |
 | `gradle/wrapper/gradle-wrapper.jar` | 43583 | `2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046` |
 

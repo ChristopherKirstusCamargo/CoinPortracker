@@ -4,7 +4,7 @@
 
 **Assinatura**
 - APK oficial assinado com a chave de release do projeto (`release.jks`, mantida fora do repositório). Certificado: SHA-256 `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c` · SHA-1 `e4c213e85fd214d44620c17a1037b41c86b97425`.
-- SHA-256 do APK: `05f3e7cc0704da3cdf118095a384b70c293db758deb51d5721c3177eaa090ccc`.
+- SHA-256 do APK: `c0276e74327d0b3c770ce6589b2d4a44f84a806684d1b60126fb882836d02b2c`.
 - As versões 10.0.0 a 13.0.0 foram assinadas com chaves de uso único. Por isso, quem usa uma delas precisa exportar o backup completo criptografado, desinstalar, instalar a 14.0.0 e restaurar o backup. Versões futuras assinadas com esta mesma chave poderão ser instaladas por cima da 14.0.0.
 
 **Redesenho completo "Noir Glass"**
@@ -24,6 +24,10 @@
 
 **Ícone novo**
 - Refeito do zero em vetor: "C" em pincelada branca com seta ascendente sobre preto. Ícone adaptativo (frente, fundo e camada monocromática para ícones temáticos do Android 13+), dentro da zona segura, PNGs legados em todas as densidades, PNG 512 px para loja e SVGs em [`design/icon`](design/icon), junto com os scripts que o geram.
+
+**Números do período e textos**
+- O destaque "Mercado em …" (Início) e "Desempenho de mercado …" (Lucro e prejuízo) passam a calcular o ganho do período selecionado (1D, 1S, 1M, 1A, Tudo) mesmo quando a série de ganho não veio preenchida, em vez de exibir R$ 0,00 com o gráfico se movendo.
+- Rodapé do gráfico e textos de staking/aportes reescritos em linguagem de produto ("Não inclui aportes de … nem staking de …"), sem jargão de desenvolvimento.
 
 **Testes**
 - `NoirGlassTest`: contraste de texto, legibilidade de lucro e prejuízo, cromia neutra, escala de alocação, estados dos interruptores, tokens de movimento sem regressão, camadas e zona segura do ícone, uso do desfoque real.
