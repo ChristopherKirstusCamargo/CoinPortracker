@@ -101,6 +101,8 @@ object WebHostController {
             (if (p == 80) st.addresses.map { it.ip } + Mdns.HOST else emptyList())
     }
 
+    @Volatile private var acctCache: Triple<Long, Boolean, String>? = null
+
     private fun data(app: Context) = WebData { endpoint, q ->
         val c = container(app)
         runBlocking {
@@ -122,6 +124,17 @@ object WebHostController {
                     }
                     "asset" -> WebSnapshot.asset(h, q["id"] ?: q["symbol"] ?: "", c.db.chain().recentActivity(600))
                     "meta" -> WebSnapshot.meta(prefs, _state.value)
+                    "goals" -> WebSnapshot.goals(h)
+                    "accounting" -> {
+                        val now = System.currentTimeMillis()
+                        acctCache?.takeIf { now - it.first < 60_000 && it.second == h.hide }?.third ?: run {
+                            val fx = java.util.TreeMap<Long, java.math.BigDecimal>().apply { c.db.fx().all().forEach { f -> f.usdBrl.toBigDecimalOrNull()?.let { put(f.epochDay, it) } } }
+                            val inputs = com.coinportracker.accounting.AccountingInputs(c.history.hourlyPrices.value, fx, c.accounting.trades.first())
+                            val r = com.coinportracker.tax.TaxFromPortfolio.report(h, c.chain.activity(100_000).first(), runCatching { c.history.stakeSignatures.first() }.getOrDefault(emptySet()),
+                                c.tax.rules.first(), inputs = inputs)
+                            WebSnapshot.accounting(h, r).also { acctCache = Triple(now, h.hide, it) }
+                        }
+                    }
                     "activity" -> WebSnapshot.activity(h, c.db.chain().recentActivity(600), runCatching { c.history.stakeSignatures.first() }.getOrDefault(emptySet()), q)
                     "chart" -> {
                         val r = WebSnapshot.range(q)
@@ -157,7 +170,7 @@ object WebHostController {
         val r = router(app)
         val srv = WebServer(prefs.port, r, allowTailscale = { prefs.allowTailscale }, onAccess = { lastAccess = System.currentTimeMillis() })
         try { srv.start() } catch (e: Exception) {
-            _state.value = WebHostState(error = if (e is java.net.BindException) "A porta ${prefs.port} já está em uso. Escolha outra em Ajustes do Web Host." else "Não foi possível ligar: ${e.message}")
+            _state.value = WebHostState(error = if (e is java.net.BindException) "A porta ${prefs.port} já está em uso. Escolha outra em Ajustes › Painel no PC." else "Não foi possível ligar: ${e.message}")
             onStopped(_state.value.error); return
         }
         server = srv

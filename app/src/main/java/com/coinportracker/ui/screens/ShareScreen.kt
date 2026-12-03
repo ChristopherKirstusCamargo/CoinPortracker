@@ -104,7 +104,7 @@ fun ShareScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, initi
     // prévia (animada quando o fundo é GIF). v6.0: dois bitmaps alternados (um é desenhado em segundo plano enquanto o
     // outro está na tela) e um único desenho por vez: antes o mesmo bitmap era escrito fora da thread principal enquanto a
     // tela o lia (quadros rasgados/piscando) e uma troca rápida de fundo podia deixar dois desenhos simultâneos no mesmo Canvas.
-    val pw = 540; val ph = 675
+    val pw = 864; val ph = 1080 // 15.0: prévia mais nítida (0,8× do cartão)
     val bufs = remember { Array(2) { Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888) } }
     val canvases = remember { Array(2) { android.graphics.Canvas(bufs[it]) } }
     val drawLock = remember { kotlinx.coroutines.sync.Mutex() }
@@ -164,10 +164,10 @@ fun ShareScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, initi
                     val rtr = android.media.MediaMetadataRetriever()
                     runCatching { rtr.setDataSource(m.videoPath.substringBefore("?v=")); rtr.frameAtTime }.getOrNull().also { runCatching { rtr.release() } }
                 }
-                ShareExport.png(ctx, withContext(Dispatchers.Default) { renderer.render(1080, 1350, data, o, frame) }) to "image/png"
+                ShareExport.png(ctx, withContext(Dispatchers.Default) { renderer.render(ShareCardRenderer.W * ShareCardRenderer.EXPORT_SCALE, ShareCardRenderer.H * ShareCardRenderer.EXPORT_SCALE, data, o, frame) }) to "image/png"
             }
         } else if (m?.animated == true) ShareExport.gif(ctx, renderer, data, o, m.bytes!!) { busy = it } to "image/gif"
-        else ShareExport.png(ctx, withContext(Dispatchers.Default) { renderer.render(1080, 1350, data, o, m?.still) }) to "image/png"
+        else ShareExport.png(ctx, withContext(Dispatchers.Default) { renderer.render(ShareCardRenderer.W * ShareCardRenderer.EXPORT_SCALE, ShareCardRenderer.H * ShareCardRenderer.EXPORT_SCALE, data, o, m?.still) }) to "image/png"
         lastFile = r
         return r
     }
@@ -226,6 +226,7 @@ fun ShareScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController, initi
             ShareSwitch("Quantidade de ativos", o.showCount) { o = o.copy(showCount = it) }
             ShareSwitch("Data", o.showDate) { o = o.copy(showDate = it) }
             ShareSwitch("Valor total", o.showValues) { o = o.copy(showValues = it) }
+            ShareSwitch("Modo discreto (sem percentuais)", o.hidePercents) { o = o.copy(hidePercents = it) }
         }
     }
     val actions: @Composable () -> Unit = {

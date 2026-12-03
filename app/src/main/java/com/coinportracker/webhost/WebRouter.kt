@@ -33,7 +33,8 @@ class WebRouter(
             "/app.js" to ("app.js" to "text/javascript; charset=utf-8"), "/app.css" to ("app.css" to "text/css; charset=utf-8"),
             "/icon.svg" to ("icon.svg" to "image/svg+xml"),
         )
-        val API = setOf("summary", "assets", "allocation", "staking", "activity", "chart", "wallets", "pnl", "meta", "asset")
+        /** Todos os recursos são de leitura (GET). Nenhum altera dados do app. */
+        val API = setOf("summary", "assets", "allocation", "staking", "activity", "chart", "wallets", "pnl", "meta", "asset", "goals", "accounting")
     }
 
     fun handle(req: HttpRequest, ip: String, preview: Boolean = false): HttpResponse = secure(route(req, ip, preview))

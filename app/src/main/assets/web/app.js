@@ -1,17 +1,23 @@
 (function () {
   "use strict";
 
+  // 15.0: painel de mesa somente leitura (nenhuma ação altera dados do celular)
   const VIEW_TITLES = {
-    overview: "Visão Geral",
-    assets: "Ativos",
-    pnl: "Lucro & Prejuízo",
-    wallets: "Carteiras",
+    overview: "Patrimônio",
+    charts: "Gráficos",
     allocation: "Alocação",
-    staking: "Staking",
+    assets: "Ativos",
+    wallets: "Carteiras",
     activity: "Atividade",
+    pnl: "Lucro e prejuízo",
+    accounting: "Contábil",
+    goals: "Metas",
+    staking: "Staking",
   };
-  const PALETTE = ["#4DF2D8", "#60A5FA", "#8B5CF6", "#34D399", "#FBBF24", "#FB7185", "#38BDF8", "#A78BFA", "#F472B6", "#94A3B8"];
-  const RANGES = ["H24", "D7", "M1", "M3", "Y1", "ALL"];
+  const VIEWS = ["overview", "charts", "allocation", "assets", "wallets", "activity", "pnl", "accounting", "goals", "staking"];
+  const PALETTE = ["#F5F5F7", "#C9C9CF", "#9E9EA6", "#7A7A82", "#5E5E66", "#E5E5EA", "#B0B0B8", "#8C8C94", "#6E6E76", "#4A4A52"];
+  const RANGES = ["D1", "W1", "M1", "Y1", "ALL"];
+  const RANGE_LABEL = { D1: "1D", W1: "1S", M1: "1M", Y1: "1A", ALL: "Tudo" };
 
   const state = {
     view: "overview",
@@ -32,6 +38,8 @@
     pnl: null,
     chart: null,
     activity: null,
+    accounting: null,
+    goals: null,
     pollToken: null,
     failCount: 0,
     timer: null,
@@ -53,12 +61,8 @@
     t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
   }
 
-  function applyTheme(t) {
-    const chosen = t || state.theme || (state.meta && state.meta.theme) || "obsidian";
-    document.documentElement.setAttribute("data-theme", chosen);
-    document.querySelectorAll(".theme-chip").forEach((b) => {
-      b.classList.toggle("active", b.dataset.theme === chosen);
-    });
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", "noir");
   }
 
   function mask(v) {
@@ -186,10 +190,16 @@
         req("/api/v1/summary").then((d) => { state.summary = d; }),
         req("/api/v1/assets").then((d) => { state.assets = d; }),
       ];
-      if (withHeavy || !state.chart || state.view === "overview") {
+      if (withHeavy || state.view === "accounting" || state.view === "overview") {
+        tasks.push(req("/api/v1/accounting").then((d) => { state.accounting = d; }).catch(() => {}));
+      }
+      if (withHeavy || state.view === "goals" || state.view === "overview") {
+        tasks.push(req("/api/v1/goals").then((d) => { state.goals = d; }).catch(() => {}));
+      }
+      if (withHeavy || !state.chart || state.view === "overview" || state.view === "charts") {
         tasks.push(req("/api/v1/chart?range=" + state.range).then((d) => { state.chart = d; }));
       }
-      if (withHeavy || state.view === "allocation" || state.view === "overview") {
+      if (withHeavy || state.view === "allocation" || state.view === "overview" || state.view === "charts") {
         tasks.push(req("/api/v1/allocation").then((d) => { state.allocation = d; }));
       }
       if (withHeavy || state.view === "staking") {
@@ -198,7 +208,7 @@
       if (withHeavy || state.view === "wallets") {
         tasks.push(req("/api/v1/wallets").then((d) => { state.wallets = d; }));
       }
-      if (withHeavy || state.view === "pnl") {
+      if (withHeavy || state.view === "pnl" || state.view === "charts") {
         tasks.push(req("/api/v1/pnl").then((d) => { state.pnl = d; }));
       }
       if (withHeavy || state.view === "activity") {
@@ -324,10 +334,10 @@
     // Total Balance + Chart Card
     const hero = el("section", "glass card");
     const head = el("div", "card-head");
-    head.appendChild(el("span", "card-title", "Patrimônio Total (" + (s.currency || "BRL") + ")"));
+    head.appendChild(el("span", "card-title", "Patrimônio total (" + (s.currency || "BRL") + ")"));
     const rbar = el("div", "range-bar");
     RANGES.forEach((rg) => {
-      const b = el("button", "range-btn" + (state.range === rg ? " active" : ""), rg);
+      const b = el("button", "range-btn" + (state.range === rg ? " active" : ""), RANGE_LABEL[rg] || rg);
       b.onclick = async () => {
         state.range = rg;
         state.chart = await req("/api/v1/chart?range=" + rg).catch(() => state.chart);
@@ -352,14 +362,14 @@
     // Quick Summary Side Card
     const side = el("section", "glass card");
     const sh = el("div", "card-head");
-    sh.appendChild(el("span", "card-title", "Resumo Executivo"));
+    sh.appendChild(el("span", "card-title", "Resumo"));
     side.appendChild(sh);
     const sg = el("div", "stat-grid");
     const stats = [
-      ["Total Investido", mask(s.invested || "—")],
-      ["Não Realizado", mask(s.unrealized || "—")],
-      ["Lucro Realizado", mask(s.realized || "—")],
-      ["Staking (Yield)", mask(s.stakingRewards || "—")],
+      ["Valor investido", mask(s.invested || "—")],
+      ["Não realizado", mask(s.unrealized || "—")],
+      ["Realizado", mask(s.realized || "—")],
+      ["Staking", mask(s.stakingRewards || "—")],
       ["Ativos", String(s.assets ?? 0)],
       ["Carteiras", String(s.wallets ?? 0)],
     ];
@@ -764,6 +774,138 @@
     else if (state.view === "allocation") root.appendChild(renderAllocation());
     else if (state.view === "staking") root.appendChild(renderStaking());
     else if (state.view === "activity") root.appendChild(renderActivity());
+    else if (state.view === "charts") root.appendChild(renderCharts());
+    else if (state.view === "accounting") root.appendChild(renderAccounting());
+    else if (state.view === "goals") root.appendChild(renderGoals());
+  }
+
+  function rangeBar() {
+    const rbar = el("div", "range-bar");
+    RANGES.forEach((rg) => {
+      const b = el("button", "range-btn" + (state.range === rg ? " active" : ""), RANGE_LABEL[rg]);
+      b.onclick = async () => {
+        state.range = rg;
+        state.chart = await req("/api/v1/chart?range=" + rg).catch(() => state.chart);
+        render();
+      };
+      rbar.appendChild(b);
+    });
+    return rbar;
+  }
+
+  function kpi(lbl, val, sub, dir) {
+    const k = el("div", "kpi");
+    k.appendChild(el("div", "lbl", lbl));
+    k.appendChild(el("div", "val" + (dir === "up" ? " up" : dir === "down" ? " down" : ""), val));
+    if (sub) k.appendChild(el("div", "sub", sub));
+    return k;
+  }
+
+  function card(title, cls) {
+    const c = el("section", "glass card " + (cls || ""));
+    const h = el("div", "card-head");
+    h.appendChild(el("span", "card-title", title));
+    c.appendChild(h);
+    return c;
+  }
+
+  function table(headers, rows, numCols) {
+    const t = el("table", "grid");
+    const thead = el("thead"); const tr = el("tr");
+    headers.forEach((h, i) => tr.appendChild(el("th", numCols.includes(i) ? "num" : "", h)));
+    thead.appendChild(tr); t.appendChild(thead);
+    const tb = el("tbody");
+    rows.forEach((r) => {
+      const row = el("tr");
+      r.forEach((v, i) => row.appendChild(el("td", numCols.includes(i) ? "num" : "", v)));
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+
+  function renderCharts() {
+    const s = state.summary || {};
+    const g = el("div", "view-grid");
+    const main = card("Patrimônio · " + (RANGE_LABEL[state.range] || ""), "span-12");
+    main.firstChild.appendChild(rangeBar());
+    const ch = buildChart(state.chart); ch.classList.add("tall");
+    main.appendChild(el("div", "hero-val", mask(s.total)));
+    main.appendChild(ch);
+    g.appendChild(main);
+    const pc = card("Resultado", "span-6");
+    const row = el("div", "kpi-row");
+    row.appendChild(kpi("Resultado real", mask(s.result || "—"), s.resultPct || "", s.resultDir));
+    row.appendChild(kpi("24 h", mask(s.change24h || "—"), s.change24hPct || "", s.change24hDir));
+    pc.appendChild(row);
+    g.appendChild(pc);
+    const al = card("Alocação", "span-6");
+    const list = (state.allocation && state.allocation.byAsset) || [];
+    list.slice(0, 6).forEach((a, i) => {
+      const r = el("div", "kv-row");
+      r.appendChild(el("span", "", a.label || "—"));
+      r.appendChild(el("span", "muted", ((a.share || 0) * 100).toFixed(1) + "% · " + mask(a.value)));
+      al.appendChild(r);
+    });
+    g.appendChild(al);
+    return g;
+  }
+
+  function renderAccounting() {
+    const a = state.accounting;
+    const g = el("div", "view-grid");
+    if (!a) { const c = card("Contábil", "span-12"); c.appendChild(el("div", "muted", "Carregando…")); g.appendChild(c); return g; }
+    const top = el("div", "kpi-row span-12");
+    top.appendChild(kpi("Custo das compras", mask(a.lotsCost), a.exactCost && a.imported ? "Exato por extrato: " + mask(a.exactCost) : "Estimado pela blockchain"));
+    top.appendChild(kpi("Valor investido", mask(a.invested), "Base do resultado no app"));
+    top.appendChild(kpi("Vendas no ano", mask(a.soldYear), "Isenção mensal " + (a.exemption || "")));
+    top.appendChild(kpi("Imposto sugerido", mask(a.taxYear), "Ganho " + mask(a.gainYear)));
+    g.appendChild(top);
+    const h = card("Bens e Direitos · 31/12/" + a.year, "span-8");
+    h.appendChild(table(["Ativo", "Código", "Quantidade", "Custo"], (a.holdings || []).map((x) => [x.symbol + (x.estimated ? " · estimado" : ""), x.code, mask(x.qty), mask(x.cost)]), [2, 3]));
+    if (!(a.holdings || []).length) h.appendChild(el("div", "muted", "Sem posição com custo."));
+    g.appendChild(h);
+    const src = card("Origem do custo", "span-4");
+    (a.sources || []).forEach((x) => {
+      const r = el("div", "kv-row");
+      r.appendChild(el("span", "", x.source + " · " + x.lots + " lote" + (x.lots === 1 ? "" : "s")));
+      r.appendChild(el("span", x.exact ? "tag" : "muted", mask(x.cost)));
+      src.appendChild(r);
+    });
+    src.appendChild(el("p", "ro-note", "Transferências reconhecidas: " + (a.transfers || 0)));
+    g.appendChild(src);
+    const m = card("Vendas por mês", "span-6");
+    m.appendChild(table(["Mês", "Vendido", "Ganho", "Situação"], (a.months || []).map((x) => [x.month, mask(x.sold), mask(x.gain), x.exempt ? "Isento" : "DARF " + mask(x.tax)]), [1, 2]));
+    if (!(a.months || []).length) m.appendChild(el("div", "muted", "Nenhuma venda."));
+    g.appendChild(m);
+    const st = card("Rendimentos de staking", "span-6");
+    st.appendChild(table(["Ano", "Recebimentos", "Total"], (a.staking || []).map((x) => [String(x.year), String(x.count), mask(x.total)]), [1, 2]));
+    if (!(a.staking || []).length) st.appendChild(el("div", "muted", "Nenhum rendimento."));
+    g.appendChild(st);
+    return g;
+  }
+
+  function renderGoals() {
+    const go = state.goals;
+    const g = el("div", "view-grid");
+    const c = card("Meta de patrimônio", "span-12");
+    if (!go || !go.set) {
+      c.appendChild(el("div", "muted", "Nenhuma meta definida. Defina no celular em Ajustes › Metas."));
+      g.appendChild(c); return g;
+    }
+    const row = el("div", "kpi-row");
+    row.appendChild(kpi("Meta", mask(go.target)));
+    row.appendChild(kpi("Patrimônio", mask(go.total)));
+    row.appendChild(kpi("Progresso", go.pct || "—"));
+    row.appendChild(kpi("Falta", mask(go.remaining)));
+    c.appendChild(row);
+    const tr = el("div", "goal-track"); const fill = el("div", "goal-fill");
+    fill.style.width = Math.max(0, Math.min(100, (go.progress || 0) * 100)).toFixed(1) + "%";
+    tr.appendChild(fill);
+    c.appendChild(el("div", "", ""));
+    c.appendChild(tr);
+    g.appendChild(c);
+    return g;
   }
 
   // Event bindings
@@ -788,19 +930,13 @@
   $("drawerClose").addEventListener("click", closeDrawer);
   $("drawerBackdrop").addEventListener("click", closeDrawer);
   document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
-  document.querySelectorAll(".theme-chip").forEach((b) => b.addEventListener("click", () => {
-    state.theme = b.dataset.theme;
-    localStorage.setItem("cpt_theme", state.theme);
-    applyTheme(state.theme);
-  }));
 
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") {
       if (e.key === "Escape") e.target.blur();
       return;
     }
-    const views = ["overview", "assets", "pnl", "wallets", "allocation", "staking", "activity"];
-    if (e.key >= "1" && e.key <= "7") switchView(views[Number(e.key) - 1]);
+    if (e.key >= "0" && e.key <= "9") switchView(VIEWS[e.key === "0" ? 9 : Number(e.key) - 1]);
     else if (e.key === "/") { e.preventDefault(); $("searchInput").focus(); }
     else if (e.key.toLowerCase() === "r") refreshAll(true);
     else if (e.key.toLowerCase() === "h") $("hideBtn").click();

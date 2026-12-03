@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="obsidian">
+<html lang="pt-BR" data-theme="noir">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>CoinPortracker — Terminal Web</title>
+  <title>CoinPortracker — Painel</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="stylesheet" href="/app.css">
 </head>
@@ -21,17 +21,17 @@
         <img src="/icon.svg" alt="CoinPortracker" class="brand-logo">
         <div>
           <h1>CoinPortracker</h1>
-          <p class="muted">Terminal Web · Rede Local</p>
+          <p class="muted">Painel no PC · rede local</p>
         </div>
       </div>
-      <p class="gate-desc">Digite o código de 6 dígitos exibido no seu celular para parear este navegador com sessão criptografada local.</p>
+      <p class="gate-desc">Digite o código de 8 caracteres exibido no celular.</p>
       <form id="pairForm" class="pair-form" autocomplete="off">
-        <input id="code" class="code-input" type="text" inputmode="text" maxlength="12" placeholder="000 000" aria-label="Código de pareamento" required>
+        <input id="code" class="code-input" type="text" inputmode="text" maxlength="12" placeholder="XXXX-XXXX" aria-label="Código de pareamento" required>
         <button id="pairBtn" class="btn btn-primary" type="submit">Conectar</button>
       </form>
       <p id="pairMsg" class="pair-msg" role="status"></p>
       <div class="gate-foot">
-        <span class="pill-ro">Somente leitura · Zero chaves expostas</span>
+        <span class="pill-ro">Somente leitura</span>
       </div>
     </section>
   </main>
@@ -50,24 +50,23 @@
       </div>
 
       <nav class="sb-nav" id="nav" aria-label="Navegação principal">
-        <button class="nav-item active" data-view="overview"><span class="nav-ic">◈</span><span>Visão Geral</span><kbd>1</kbd></button>
-        <button class="nav-item" data-view="assets"><span class="nav-ic">◎</span><span>Ativos</span><kbd>2</kbd></button>
-        <button class="nav-item" data-view="pnl"><span class="nav-ic">↗</span><span>Lucro &amp; Prejuízo</span><kbd>3</kbd></button>
-        <button class="nav-item" data-view="wallets" id="navWallets"><span class="nav-ic">▣</span><span>Carteiras</span><kbd>4</kbd></button>
-        <button class="nav-item" data-view="allocation"><span class="nav-ic">◔</span><span>Alocação</span><kbd>5</kbd></button>
-        <button class="nav-item" data-view="staking"><span class="nav-ic">✦</span><span>Staking</span><kbd>6</kbd></button>
-        <button class="nav-item" data-view="activity" id="navActivity"><span class="nav-ic">≡</span><span>Atividade</span><kbd>7</kbd></button>
+        <button class="nav-item active" data-view="overview"><span class="nav-ic">◈</span><span>Patrimônio</span><kbd>1</kbd></button>
+        <button class="nav-item" data-view="charts"><span class="nav-ic">∿</span><span>Gráficos</span><kbd>2</kbd></button>
+        <button class="nav-item" data-view="allocation"><span class="nav-ic">◔</span><span>Alocação</span><kbd>3</kbd></button>
+        <button class="nav-item" data-view="assets"><span class="nav-ic">◎</span><span>Ativos</span><kbd>4</kbd></button>
+        <button class="nav-item" data-view="wallets" id="navWallets"><span class="nav-ic">▣</span><span>Carteiras</span><kbd>5</kbd></button>
+        <button class="nav-item" data-view="activity" id="navActivity"><span class="nav-ic">≡</span><span>Atividade</span><kbd>6</kbd></button>
+        <button class="nav-item" data-view="pnl"><span class="nav-ic">↗</span><span>Lucro e prejuízo</span><kbd>7</kbd></button>
+        <button class="nav-item" data-view="accounting"><span class="nav-ic">§</span><span>Contábil</span><kbd>8</kbd></button>
+        <button class="nav-item" data-view="goals"><span class="nav-ic">◉</span><span>Metas</span><kbd>9</kbd></button>
+        <button class="nav-item" data-view="staking"><span class="nav-ic">✦</span><span>Staking</span><kbd>0</kbd></button>
       </nav>
 
       <div class="sb-foot">
-        <div class="theme-row" role="group" aria-label="Tema visual">
-          <button class="theme-chip" data-theme="obsidian" title="Obsidian">Obsidian</button>
-          <button class="theme-chip" data-theme="midnight" title="Midnight">Midnight</button>
-          <button class="theme-chip" data-theme="aurora" title="Aurora">Aurora</button>
-        </div>
+        <p class="ro-note">Somente leitura · alterações só no celular</p>
         <div class="sb-actions">
           <button id="hideBtn" class="btn btn-ghost sm" title="Ocultar valores (H)">Ocultar</button>
-          <button id="exportBtn" class="btn btn-ghost sm" title="Exportar CSV">CSV</button>
+          <button id="exportBtn" class="btn btn-ghost sm" title="Baixar lista de ativos (CSV)">CSV</button>
           <button id="logoutBtn" class="btn btn-danger sm" title="Encerrar sessão">Sair</button>
         </div>
       </div>
@@ -76,14 +75,14 @@
     <div class="workspace">
       <header class="glass topbar">
         <div class="tb-left">
-          <h2 id="viewTitle">Visão Geral</h2>
+          <h2 id="viewTitle">Patrimônio</h2>
           <span id="connPill" class="conn-pill ok">Conectado</span>
         </div>
         <div class="tb-right">
           <div class="search-wrap">
             <input id="searchInput" class="search-input" type="search" placeholder="Buscar ativo, rede ou carteira… (/)" aria-label="Buscar">
           </div>
-          <button id="syncBtn" class="btn btn-glass sm" title="Atualizar agora (R)">↻ <span id="syncText">Sincronizar</span></button>
+          <button id="syncBtn" class="btn btn-glass sm" title="Recarregar dados (R)">↻ <span id="syncText">Recarregar</span></button>
           <button id="retryBtn" class="btn btn-primary sm hidden">Reconectar</button>
         </div>
       </header>

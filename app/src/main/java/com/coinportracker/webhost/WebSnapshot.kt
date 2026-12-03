@@ -12,6 +12,7 @@ import com.coinportracker.onchain.PricePoint
 import com.coinportracker.settings.WebHostPrefs
 import com.coinportracker.ui.ChartData
 import com.coinportracker.ui.screens.chartPoints
+import com.coinportracker.ui.screens.goalProgress
 import com.coinportracker.ui.screens.money
 import com.coinportracker.ui.screens.investedMoney
 import com.coinportracker.ui.screens.pctOf
@@ -220,5 +221,50 @@ object WebSnapshot {
         append(",\"mdns\":").append(st.mdns)
         append(",\"startedAt\":").append(st.startedAt)
         append(",\"devices\":").append(st.devices.size).append('}')
+    }
+
+    /** Meta de patrimônio (15.0). */
+    fun goals(h: HubState): String {
+        val g = h.goalProgress()
+        val st = h.settings
+        if (g == null || st.goal == null) return "{\"set\":false}"
+        val (target, frac) = g
+        val m = { v: BigDecimal -> Fmt.money(v, st.goalCurrency, h.hide) }
+        val remaining = (target - target.multiply(BigDecimal.valueOf(frac))).max(BigDecimal.ZERO)
+        return "{\"set\":true,\"target\":${s(m(target))},\"progress\":${"%.4f".format(java.util.Locale.ROOT, frac.coerceIn(0.0, 10.0))},\"pct\":${s(pctOf(frac * 100).removePrefix("+"))},\"remaining\":${s(m(remaining))},\"total\":${s(h.money(h.agg.totalUsd))}}"
+    }
+
+    /** Resumo do Contábil (15.0): só leitura, valores mascarados com "Ocultar saldos". */
+    fun accounting(h: HubState, r: com.coinportracker.tax.TaxReport, now: java.time.LocalDate = java.time.LocalDate.now()): String {
+        fun brl(v: BigDecimal?) = s(if (v == null) "—" else if (h.hide) Fmt.MASK else com.coinportracker.tax.TaxEngine.brl(v))
+        val latest = r.years.lastOrNull()
+        val holdings = latest?.let { r.holdingsByYear[it] }.orEmpty().map { x ->
+            "{\"symbol\":${s(x.symbol)},\"qty\":${s(if (h.hide) Fmt.MASK else Fmt.qty(x.qty))},\"cost\":${brl(x.costBrl)},\"estimated\":${x.estimated},\"code\":${s(x.group + "/" + x.code)}}"
+        }
+        val purchases = r.lots.filter { it.origin == com.coinportracker.tax.LotOrigin.PURCHASE }
+        val sources = com.coinportracker.tax.LotSource.entries.mapNotNull { src ->
+            val l = purchases.filter { it.source == src }; if (l.isEmpty()) null
+            else "{\"source\":${s(src.label)},\"lots\":${l.size},\"cost\":${brl(l.fold(BigDecimal.ZERO) { a, x -> a + x.costBrl })},\"exact\":${src == com.coinportracker.tax.LotSource.EXCHANGE}}"
+        }
+        val months = r.months.sortedByDescending { it.month }.take(12).map { m ->
+            "{\"month\":${s(m.month.toString())},\"sold\":${brl(m.proceedsBrl)},\"gain\":${brl(m.gainBrl)},\"exempt\":${m.exempt},\"tax\":${brl(m.suggestedTax)}}"
+        }
+        val y = now.year
+        val ym = r.months.filter { it.month.year == y }
+        val staking = r.stakingIncome.groupBy { it.date.year }.toSortedMap(compareByDescending { it }).map { (yy, rows) ->
+            "{\"year\":$yy,\"total\":${brl(rows.fold(BigDecimal.ZERO) { a, x -> a + (x.valueBrl ?: BigDecimal.ZERO) })},\"count\":${rows.size}}"
+        }
+        return buildString {
+            append("{\"year\":").append(latest ?: y)
+            append(",\"lotsCost\":").append(brl(r.purchaseCostBrl)).append(",\"exactCost\":").append(brl(r.exactCostBrl))
+            append(",\"invested\":").append(brl(r.investedTotal)).append(",\"imported\":").append(r.importedTrades)
+            append(",\"transfers\":").append(r.transfers.size)
+            append(",\"soldYear\":").append(brl(ym.fold(BigDecimal.ZERO) { a, m -> a + m.proceedsBrl }))
+            append(",\"gainYear\":").append(brl(ym.fold(BigDecimal.ZERO) { a, m -> a + m.gainBrl }))
+            append(",\"taxYear\":").append(brl(ym.fold(BigDecimal.ZERO) { a, m -> a + m.suggestedTax }))
+            append(",\"exemption\":").append(s(com.coinportracker.tax.TaxEngine.brl(r.rules.exemption())))
+            append(",\"holdings\":").append(arr(holdings)).append(",\"sources\":").append(arr(sources))
+            append(",\"months\":").append(arr(months)).append(",\"staking\":").append(arr(staking)).append('}')
+        }
     }
 }
