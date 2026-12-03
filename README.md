@@ -6,7 +6,7 @@
 
 **Portfólio cripto privado, somente leitura (watch-only) e open source para Android.**
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-14.0.0-F5F5F7?style=flat-square&labelColor=0A0A0B)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-15.0.0-F5F5F7?style=flat-square&labelColor=0A0A0B)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-F5F5F7?style=flat-square&labelColor=0A0A0B)
 ![Stack](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-F5F5F7?style=flat-square&labelColor=0A0A0B)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-Apache--2.0-F5F5F7?style=flat-square&labelColor=0A0A0B)
@@ -33,25 +33,42 @@ O CoinPortracker reúne carteiras, redes e posições de staking em um só lugar
 - **Direto da fonte:** saldos, histórico on-chain, cotações e staking vêm de endpoints públicos via HTTPS, sem servidor intermediário.
 - **Sem telemetria:** nenhum dado de uso sai do aparelho.
 
-## Novidades da 14.0.0 — "Noir Glass"
+## Novidades da 15.0.0
 
-Redesenho completo da interface, sem mudar dados, cálculos ou recursos.
-
-- **Preto, grafite e branco** nos três temas (`Escuro`, `Preto`, `Claro`). Verde e vermelho ficam reservados a lucro e prejuízo.
-- **Vidro com desfoque real** no dock flutuante e nos chips sobre o banner (`RenderEffect` no Android 12+, véu translúcido no Android 8–11).
-- **Dock reconstruído** com lente que estica na direção do movimento e assenta por mola.
-- **Movimento com molas do Material 3 Expressive** em toda a navegação, sem regressão de fluidez.
-- **Gráficos monocromáticos**, rosca de alocação em escala de cinzas, seletores em cápsula e interruptores legíveis em qualquer estado.
-- **Ícone novo**, em vetor: "C" em pincelada com seta ascendente, adaptativo e com camada para ícones temáticos.
+- **Contábil completo:** Resumo, Aquisições, Vendas, Rendimentos, Declaração e Exportar. As compras saem automaticamente das entradas on-chain, pelo preço histórico do dia (marcadas como *estimado*). Um extrato CSV de corretora pode ser importado para ter o custo exato.
+- **Regras brasileiras:** custo médio, Bens e Direitos em 31/12, vendas mensais com isenção de R$ 35 mil, apuração no formato do GCAP e rendimentos de staking. Transferências entre carteiras próprias e saques ou envios de corretora não contam como compra nem venda.
+- **Gráficos precisos:** o toque é imediato, sem toque longo. O cursor encaixa no ponto mais próximo, com tique háptico leve, e o arraste vertical continua rolando a página.
+- **Dock mais alto**, com ícones mais fortes e lente por mola que estica com a velocidade.
+- **Saldo sempre na base do banner**, em qualquer altura.
+- **Ajustes** com nomes curtos e blocos mais limpos.
+- **Cartão de compartilhamento** redesenhado, com modo discreto e exportação em 2160×2700.
+- **Painel no PC:** dashboard de mesa somente leitura com dez visões.
 
 Detalhes em [CHANGELOG.md](CHANGELOG.md).
 
 <div align="center">
-<img src="docs/screenshots/lucro_prejuizo.jpg" width="200" alt="Lucro e prejuízo" />&nbsp;
-<img src="docs/screenshots/ativo_detalhe.jpg" width="200" alt="Detalhe do ativo" />&nbsp;
+<img src="docs/screenshots/contabil.jpg" width="200" alt="Contábil" />&nbsp;
+<img src="docs/screenshots/contabil_aquisicoes.jpg" width="200" alt="Aquisições" />&nbsp;
 <img src="docs/screenshots/ajustes.jpg" width="200" alt="Ajustes" />&nbsp;
-<img src="docs/screenshots/inicio_tema_claro.jpg" width="200" alt="Tema claro" />
+<img src="docs/screenshots/cartao.jpg" width="200" alt="Cartão de compartilhamento" />
+<br/><br/>
+<img src="docs/screenshots/painel_pc.jpg" width="820" alt="Painel no PC" />
 </div>
+
+### Contábil: de onde vem o custo
+
+| Fonte | Quando é usada | Precisão |
+|---|---|---|
+| **Corretora** | Compra presente em um extrato CSV importado | Exata (valor do extrato) |
+| **Blockchain** | Entrada on-chain sem compra correspondente no extrato | Estimada: preço histórico × câmbio do dia |
+| **Staking** | Recompensa recebida | Estimada pelo preço do dia, declarada como rendimento |
+| **Saldo inicial** | Posição que o histórico não explica | Estimada |
+
+Se o **Valor investido** estiver preenchido, os lotes estimados são ajustados para somar esse total, e os lotes de extrato não mudam. O restante do app (Início, Ativos, Lucro e prejuízo) continua usando o Valor investido como base do resultado, porque ele não depende de o histórico on-chain estar completo. O Resumo do Contábil mostra a conciliação entre as duas bases.
+
+**Extratos aceitos:** Binance (ordens spot e "Comprar cripto") e Coinbase têm leitura dedicada. Mercado Bitcoin, Foxbit e outras corretoras são lidas pelo mapeamento genérico de colunas (data, ativo ou par, lado, quantidade, preço ou total, taxa), em português ou inglês. Os extratos ficam no aparelho e entram no backup criptografado.
+
+> O informe é uma ajuda para a declaração e não substitui um contador nem o programa da Receita Federal.
 
 ## Funcionalidades
 
@@ -59,24 +76,24 @@ Detalhes em [CHANGELOG.md](CHANGELOG.md).
 |---|---|
 | **Início** | Patrimônio total, variação em 24 h, Resultado real, atalhos `Receber`, `Contábil`, `Mercado` e `Carteiras`, gráfico interativo (`1D`–`Tudo`), Metas e banner com foto, GIF ou vídeo. |
 | **Ativos** | Lista por ativo, rede, carteira e ocultos; preço médio, histórico e Posição total de cada ativo. |
-| **Lucro e prejuízo** | Resultado calculado a partir do **Preço do portfólio** informado, com rendimentos de staking mostrados à parte, desempenho por período e por ativo. |
+| **Lucro e prejuízo** | Resultado calculado a partir do **Valor investido** informado, com rendimentos de staking mostrados à parte, desempenho por período e por ativo. |
 | **Análise** | Rosca de alocação por ativo, rede e carteira, melhores e piores ativos e resumo de staking. |
 | **Atividade** | Histórico on-chain classificado (entradas, saídas, swaps, rendimentos, transferências entre contas próprias), com busca e filtros. |
 | **Carteiras** | Watch-only para Bitcoin, Solana, Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Litecoin, Dogecoin, Tron, XRP, Cardano, TON, Stellar, Cosmos, Near, Sui e Aptos, além de carteiras manuais. |
-| **Contábil** | Livro de operações, importação e exportação CSV/JSON e informe de Bens e Direitos com regras fiscais editáveis. |
+| **Contábil** | Lotes pela blockchain e por extrato de corretora, custo médio, vendas mensais com isenção, GCAP, staking, Bens e Direitos e exportação CSV/PDF. |
 | **Alertas** | Alertas de preço e de variação do portfólio processados no próprio aparelho. |
-| **Web Host (PC)** | Painel somente leitura no navegador da rede local, com pareamento por QR ou código. |
+| **Painel no PC** | Dashboard de mesa somente leitura na rede local (Patrimônio, Gráficos, Alocação, Ativos, Carteiras, Atividade, Lucro e prejuízo, Contábil, Metas, Staking), com pareamento por QR ou código. |
 | **Segurança e backup** | Bloqueio por biometria, proteção de tela, ocultar saldos e backup completo criptografado (`.cptbk`) que restaura carteiras, histórico, staking, mídia, ajustes e regras fiscais. |
 
 ## Instalação
 
 > [!IMPORTANT]
-> A 14.0.0 é assinada com a chave de release do projeto. As versões 10.0.0 a 13.0.0 usaram chaves de uso único, então o Android não instala a 14.0.0 por cima delas. Antes de atualizar, exporte o **backup completo criptografado** em *Ajustes → Segurança e backup*, desinstale a versão antiga, instale a 14.0.0 e restaure o backup.
+> A 15.0.0 usa a mesma chave de release da 14.0.0 e instala por cima dela. As versões 10.0.0 a 13.0.0 usaram chaves de uso único. Se você usa uma delas, exporte o **backup completo criptografado** em *Ajustes → Segurança e backup*, desinstale, instale a 15.0.0 e restaure o backup.
 
 1. Baixe `CoinPortracker.apk` na [release mais recente](https://github.com/ChristopherKirstusCamargo/CoinPortracker/releases/latest) ou em [`release/`](release/CoinPortracker.apk).
 2. Confira o SHA-256 contra [`release/CoinPortracker.apk.sha256`](release/CoinPortracker.apk.sha256):
    ```text
-   c0276e74327d0b3c770ce6589b2d4a44f84a806684d1b60126fb882836d02b2c  CoinPortracker.apk
+   de39097b8c1d0195152ba50c62d9d7be780a586932ce2dfce8c596954f48a338  CoinPortracker.apk
    ```
 3. Confira o certificado (`apksigner verify --print-certs CoinPortracker.apk`):
    - SHA-256: `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`
@@ -109,7 +126,7 @@ Testes opcionais: `-Plive=true` consulta as redes reais; `-Pshots=true -PshotsDi
 ## Documentação
 
 - [Design Noir Glass (v14)](docs/DESIGN_V14.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Método do P&L](docs/PNL_METHOD.md) · [APIs e limites](docs/APIS.md)
-- [Segurança](docs/SECURITY.md) · [Política de segurança](SECURITY.md) · [Web Host](docs/WEBHOST.md)
+- [Segurança](docs/SECURITY.md) · [Política de segurança](SECURITY.md) · [Painel no PC](docs/WEBHOST.md)
 - [Regras fiscais](docs/TAX_RULES.md) · [Super-resolução local](docs/SUPER_RESOLUTION.md) · [Ativos binários](docs/BINARY_ASSETS.md)
 - [Licenças de terceiros](docs/licenses) · [Changelog](CHANGELOG.md)
 
@@ -126,15 +143,23 @@ Licenciado sob [Apache-2.0](LICENSE).
 **CoinPortracker** is a private, watch-only, open-source crypto portfolio tracker for Android, built with Kotlin and Jetpack Compose.
 
 - **Watch-only and local-first:** public addresses only; private keys and seed phrases are rejected. Data stays on the device, encrypted with SQLCipher (AES-256) and the Android Keystore. No account, no ads, no telemetry.
-- **14.0.0 "Noir Glass":** a complete redesign in black, graphite and white; real backdrop blur on the floating dock and banner chips (RenderEffect on Android 12+, translucent fallback on 8–11); Material 3 Expressive spring motion; monochrome charts; a new vector app icon with a themed-icon layer.
+- **15.0.0:**
+  - A full accounting area: lots are derived from on-chain inflows at historical prices (estimated), with optional exchange CSV import for exact cost (Binance and Coinbase, plus a generic mapping for Mercado Bitcoin, Foxbit and others). It recognizes transfers between your own wallets and applies Brazilian average-cost rules (Bens e Direitos, the monthly R$ 35k exemption, GCAP, staking income).
+  - Precise, immediate chart scrubbing with nearest-point snapping.
+  - A taller dock with a velocity-stretched spring lens.
+  - The balance stays pinned to the bottom of the banner at any height.
+  - Renamed settings.
+  - A redesigned share card with a discreet mode and 2160×2700 export.
+  - A read-only desktop dashboard with ten views on the local network.
+- **14.0.0 "Noir Glass":** a complete redesign in black, graphite and white, with real backdrop blur and spring motion.
 
 ### Install and verify
 
 - **APK:** [latest release](https://github.com/ChristopherKirstusCamargo/CoinPortracker/releases/latest) or [`release/CoinPortracker.apk`](release/CoinPortracker.apk)
-- **APK SHA-256:** `c0276e74327d0b3c770ce6589b2d4a44f84a806684d1b60126fb882836d02b2c`
+- **APK SHA-256:** `de39097b8c1d0195152ba50c62d9d7be780a586932ce2dfce8c596954f48a338`
 - **Signing certificate SHA-256:** `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`
 
-Versions 10.0.0–13.0.0 were signed with single-use keys. To upgrade, export the encrypted full backup, uninstall, install 14.0.0 and restore.
+15.0.0 is signed with the same release key as 14.0.0 and installs over it. Versions 10.0.0–13.0.0 used single-use keys. To upgrade from those, export the encrypted full backup, uninstall, install 15.0.0 and restore.
 
 ### Build and test
 

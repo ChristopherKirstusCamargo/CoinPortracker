@@ -79,10 +79,20 @@ class ScreenshotTest {
         override val alerts = MutableStateFlow(alerts0)
         override fun saveAlert(a: com.coinportracker.database.AlertEntity) {}
         override fun deleteAlert(a: com.coinportracker.database.AlertEntity) {}
+        override val accounting = MutableStateFlow(sampleAcct())
     }
 
     companion object {
         private const val H = 3_600_000L
+        fun sampleAcct(): com.coinportracker.accounting.AccountingInputs {
+            val d = 86_400_000L; val now = System.currentTimeMillis()
+            fun tr(daysAgo: Int, sym: String, side: com.coinportracker.accounting.TradeSide, qty: String, brl: String) =
+                com.coinportracker.accounting.ExchangeTrade(now - daysAgo * d, sym, side, qty, "BRL", brl, "0", "Binance", "s:$daysAgo:$sym")
+            val B = com.coinportracker.accounting.TradeSide.BUY
+            return com.coinportracker.accounting.AccountingInputs(trades = listOf(
+                tr(420, "BTC", B, "0.03", "9450"), tr(300, "BTC", B, "0.025", "9120"), tr(200, "SOL", B, "60", "47400"), tr(90, "SOL", B, "40", "43800"),
+                tr(30, "BTC", B, "0.03232", "16900")))
+        }
         fun sampleActivity(): List<com.coinportracker.database.ChainActivityEntity> {
             val now = System.currentTimeMillis()
             fun a(w: Long, n: Network, hash: String, ago: Long, dir: String, sym: String, amt: String?, pk: String?, cp: String?, label: String? = null) =
@@ -395,4 +405,56 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w320dp-h1700dp-xxhdpi") fun v50Wallets320f13() = shoot("after/carteiras_w320_fonte130", fontScale = 1.3f) { vm, nav -> WalletsV2Screen(vm, nav) }
     @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v50Asset393() = shoot("after/ativo_detalhe_w393") { vm, nav -> AssetDetailV2(vm, nav, "cg:ethereum") }
 
+
+    // ---------------- 15.0 ----------------
+    private val tallBanner: (HubState) -> HubState = { h -> withGoal(h).let { it.copy(settings = it.settings.copy(banner = it.settings.banner.copy(enabled = true, heightDp = 380))) } }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15Home() = shoot("v15/inicio_w393", tab = "home", tweak = withGoal, range = ChartRange.ALL, chart = ::pnlAll) { vm, nav -> HomeScreen(vm, nav) }
+    @Test @Config(qualifiers = "w393dp-h1000dp-xxhdpi") fun v15HomeTallBanner() = shoot("v15/inicio_banner_alto_w393", tab = "home", tweak = tallBanner, range = ChartRange.ALL, chart = ::pnlAll) { vm, nav -> HomeScreen(vm, nav) }
+    @Test @Config(qualifiers = "w393dp-h880dp-xxhdpi") fun v15Dock() = shoot("v15/dock_analise_w393", tab = "analysis", tweak = withGoal, range = ChartRange.ALL, chart = ::pnlAll) { vm, nav -> AnalysisScreen(vm, nav) }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15Settings() = shoot("v15/ajustes_w393", tab = "settings", tweak = withGoal) { vm, nav -> SettingsScreen(vm, nav) }
+    @Test @Config(qualifiers = "w393dp-h1200dp-xxhdpi") fun v15SettingsCost() = shoot("v15/ajustes_valor_investido_w393", tweak = withGoal) { vm, nav -> SettingsCategoryScreen(vm, nav, "portfolio") }
+    @Test @Config(qualifiers = "w393dp-h1200dp-xxhdpi") fun v15SettingsSecurity() = shoot("v15/ajustes_seguranca_w393", tweak = withGoal) { vm, nav -> SettingsCategoryScreen(vm, nav, "seguranca") }
+    @Test @Config(qualifiers = "w393dp-h1200dp-xxhdpi") fun v15SettingsNetwork() = shoot("v15/ajustes_redes_w393", tweak = withGoal) { vm, nav -> SettingsCategoryScreen(vm, nav, "rede") }
+    @Test @Config(qualifiers = "w393dp-h1000dp-xxhdpi") fun v15SettingsRefresh() = shoot("v15/ajustes_atualizacao_w393", tweak = withGoal) { vm, nav -> SettingsCategoryScreen(vm, nav, "atualizacao") }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15AcctResumo() = shoot("v15/contabil_resumo_w393", tweak = withGoal) { vm, nav -> AccountingScreen(vm, nav, AcctTab.RESUMO) }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15AcctLotes() = shoot("v15/contabil_aquisicoes_w393", tweak = withGoal) { vm, nav -> AccountingScreen(vm, nav, AcctTab.LOTES) }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15AcctVendas() = shoot("v15/contabil_vendas_w393", tweak = withGoal) { vm, nav -> AccountingScreen(vm, nav, AcctTab.VENDAS) }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15AcctRend() = shoot("v15/contabil_rendimentos_w393", tweak = withGoal) { vm, nav -> AccountingScreen(vm, nav, AcctTab.RENDIMENTOS) }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15AcctDecl() = shoot("v15/contabil_declaracao_w393", tweak = withGoal) { vm, nav -> AccountingScreen(vm, nav, AcctTab.DECLARACAO) }
+    @Test @Config(qualifiers = "w393dp-h1700dp-xxhdpi") fun v15AcctExport() = shoot("v15/contabil_exportar_w393", tweak = withGoal) { vm, nav -> AccountingScreen(vm, nav, AcctTab.EXPORTAR) }
+    @Test @Config(qualifiers = "w393dp-h1400dp-xxhdpi") fun v15ShareScreen() = shoot("v15/compartilhar_tela_w393", tweak = withGoal) { vm, nav -> ShareScreen(vm, nav, com.coinportracker.share.ShareOptions(bg = com.coinportracker.share.ShareBg.GRADIENT)) }
+
+    /** Cartão exportado em alta resolução (2160×2700), como sai no arquivo. */
+    @Test fun v15ShareCardPng() {
+        val h = withGoal(sample(ThemeMode.NAVY, 1.0))
+        val r = com.coinportracker.share.ShareCardRenderer(rule.activity)
+        val d = com.coinportracker.share.ShareData.from(h, 5, com.coinportracker.core.Fmt.money(h.conv(h.agg.totalUsd), h.currency, false), "03/12/2026")
+        val W = com.coinportracker.share.ShareCardRenderer.W * com.coinportracker.share.ShareCardRenderer.EXPORT_SCALE
+        val H = com.coinportracker.share.ShareCardRenderer.H * com.coinportracker.share.ShareCardRenderer.EXPORT_SCALE
+        listOf(
+            "v15/cartao_rosca_degrade" to com.coinportracker.share.ShareOptions(bg = com.coinportracker.share.ShareBg.GRADIENT),
+            "v15/cartao_rosca_valor" to com.coinportracker.share.ShareOptions(bg = com.coinportracker.share.ShareBg.SOLID, showValues = true),
+            "v15/cartao_barras_discreto" to com.coinportracker.share.ShareOptions(style = com.coinportracker.share.ShareStyle.BARS, bg = com.coinportracker.share.ShareBg.GRADIENT, hidePercents = true),
+        ).forEach { (name, o) ->
+            val bmp = r.render(W, H, d, o, null)
+            org.junit.Assert.assertEquals(2160, bmp.width)
+            File(out, "$name.png").also { it.parentFile?.mkdirs() }.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    /** JSON real do painel no PC (mesmas funções do servidor) para a captura da versão de mesa. */
+    @Test fun v15WebSnapshotJson() {
+        val h = withGoal(sample(ThemeMode.NAVY, 1.0))
+        val dir = File(out, "v15/web-mock").apply { mkdirs() }
+        val ws = com.coinportracker.webhost.WebSnapshot
+        val chart = pnlAll(h)
+        val fake = Fake(h, chart.points, chart)
+        val report = com.coinportracker.tax.TaxFromPortfolio.report(h, sampleActivity(), emptySet(), com.coinportracker.tax.TaxRules.default(), inputs = sampleAcct())
+        mapOf(
+            "summary" to ws.summary(h), "assets" to ws.assets(h), "allocation" to ws.allocation(h), "staking" to ws.staking(h),
+            "wallets" to ws.wallets(h), "pnl" to ws.pnl(h, chart.result), "chart" to ws.chart(h, ChartRange.ALL, chart),
+            "activity" to ws.activity(h, sampleActivity(), emptySet(), emptyMap()), "goals" to ws.goals(h), "accounting" to ws.accounting(h, report),
+        ).forEach { (k, v) -> File(dir, "$k.json").writeText(v) }
+        org.junit.Assert.assertNotNull(fake)
+    }
 }

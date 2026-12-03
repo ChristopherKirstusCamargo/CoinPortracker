@@ -1,5 +1,77 @@
 # Changelog
 
+## 15.0.0 — 03/12/2026
+
+**Por que 15.0.0 (versão maior):** o Contábil passa a ter um subsistema novo, com lotes derivados da blockchain, importação de extratos de corretora, tabela de transferências e seis seções. O painel no PC vira um dashboard de mesa com dez visões, e os Ajustes mudam de nome em várias telas. Os dados atuais continuam compatíveis e o backup restaura normalmente. Como o volume de mudanças visíveis é grande, a versão sobe o número maior em vez de ser uma 14.1.
+
+**Assinatura**
+- Mesma chave de release da 14.0.0 (certificado SHA-256 `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`), então instala por cima da 14.0.0 sem desinstalar.
+- SHA-256 do APK: `de39097b8c1d0195152ba50c62d9d7be780a586932ce2dfce8c596954f48a338`.
+
+**Contábil como área contábil de verdade**
+- Seis seções: **Resumo**, **Aquisições**, **Vendas**, **Rendimentos**, **Declaração** e **Exportar**.
+- **Lotes automáticos pela blockchain:** cada entrada on-chain de BTC ou SOL (e dos demais ativos acompanhados) vira um lote de compra, avaliado pelo preço histórico (USD) da hora da entrada vezes o câmbio USD/BRL do dia. Esses lotes aparecem marcados como **estimado**.
+- **Importação de extrato (opcional) para custo exato:** aceita CSV da Binance (ordens spot, formato novo e antigo, e "Comprar cripto") e da Coinbase. Para Mercado Bitcoin, Foxbit e outras corretoras, usa um mapeamento genérico de colunas em português ou inglês (data, par/ativo, lado, quantidade, preço/total, taxa). Nada é digitado à mão, e linhas repetidas são ignoradas na reimportação.
+- **Transferências reconhecidas:** movimentos entre carteiras próprias, saques da corretora para a carteira (casados com a compra importada, tolerância de 3%) e envios para a corretora (até 30 dias antes de uma venda). Nenhum deles conta como compra ou venda, e o saque herda o custo exato da compra.
+- **Custo médio pelas regras brasileiras:** Bens e Direitos em 31/12 pelo custo de aquisição, vendas mensais com isenção de R$ 35.000,00 (soma de todos os criptoativos no mês), apuração de ganho no formato do GCAP e rendimentos de staking por ano.
+- **Conciliação:** o Resumo compara o custo dos lotes com o **Valor investido** informado. Quando há valor investido, os lotes estimados são reescalados para fechar o total, e os lotes de extrato nunca mudam. A posição que o histórico não explica entra como "Saldo inicial · estimado".
+- Exportação CSV e PDF com a coluna "Fonte" (Corretora, Blockchain, Staking, Saldo inicial), a seção "Transferências" e o resumo de custos. Os extratos importados entram no backup criptografado.
+- **Base do resultado no resto do app:** Início, Ativos e Lucro e prejuízo continuam usando o **Valor investido**. Ele é o total que você declara ter aportado e não depende de o histórico on-chain estar completo. Os lotes servem à parte fiscal, e o Resumo mostra a diferença entre as duas bases.
+
+**Gráficos com toque preciso**
+- O scrub começa sem espera de toque longo. Um arraste horizontal curto (35% da folga padrão) ou manter o dedo parado por 90 ms já ativa o cursor, e o arraste vertical continua rolando a página.
+- O cursor encaixa no ponto mais próximo pelo eixo x (busca binária), com valor e data exatos.
+- O desenho fica no `drawWithCache` com caminhos pré-calculados. O índice do cursor é lido só na fase de desenho, então não há recomposição nem alocação por quadro.
+- Tique háptico leve a cada troca de ponto, limitado a um a cada 30 ms.
+- Vale para todos os gráficos: Início, detalhe do ativo, Lucro e prejuízo e Análise (na rosca, tocar numa fatia destaca a fatia).
+
+**Início**
+- O bloco do saldo fica ancorado na base do banner em qualquer altura, com um layout próprio (`BottomPinnedPanel`) no lugar de `Arrangement.SpaceBetween`. Um teste confere a posição para alturas de 120 a 420 dp.
+
+**Dock**
+- Mais alto (76 dp), ícones preenchidos maiores e rótulos em negrito.
+- A lente em cápsula se move por mola mais elástica e estica conforme a velocidade, relaxando perto do destino.
+- Vibração leve ao trocar de aba.
+
+**Ajustes**
+- A estrutura foi mantida, com nomes curtos e padrão, sem textos explicativos de desenvolvedor.
+- Blocos com títulos em caixa alta, ícones e linhas mais altas.
+- Novos nomes:
+  - Aparência
+  - Banner
+  - Galeria do banner
+  - Valor investido
+  - Atualização
+  - Alertas
+  - Compartilhar
+  - Painel no PC
+  - Redes e dados
+  - Provedores RPC
+  - Cotações
+  - Tokens
+  - Cache e rede
+  - Status das APIs
+  - Importar e exportar ajustes
+  - Avançado
+
+**Cartão de compartilhamento**
+- Redesenho Noir Glass: painel de vidro com borda e brilho, marca do app, tipografia limpa, rosca com pontas arredondadas, legenda com linhas finas e pílulas de rede.
+- Novo **Modo discreto** que oculta os percentuais, além da opção existente de mostrar ou não o valor.
+- Exportação em 2160×2700 px.
+
+**Painel no PC (somente leitura)**
+- Dashboard de mesa com dez visões: Patrimônio, Gráficos (1D a Tudo), Alocação, Ativos, Carteiras, Atividade, Lucro e prejuízo, Contábil, Metas e Staking.
+- Layout responsivo e tema Noir. Atalhos de teclado de 0 a 9.
+- Estritamente somente leitura: a API aceita só GET, sem controles que alterem algo no celular.
+- A segurança existente foi mantida: pareamento, sessões, apenas rede local, lista de hosts, CSP e limites de requisição.
+
+**Testes**
+- `ChartScrubTest`: ponto mais próximo (equivalência com busca linear), mapeamento com margens, decisor de gesto, arraste horizontal, rolagem vertical, toque parado e fatias da rosca.
+- `BottomPinnedPanelTest`: o saldo fica na base em todas as alturas.
+- `AccountingTest`: formatos CSV, deduplicação, lotes históricos, transferências próprias, saque com custo exato, envio antes da venda e câmbio.
+- `WebHostReadOnlyTest`: todos os métodos de escrita respondem 405, a API conhecida é só leitura e o front-end só envia POST para pareamento e saída.
+- `V15UiTest`: dock e nomes dos Ajustes.
+
 ## 14.0.0 — 03/12/2026
 
 **Assinatura**

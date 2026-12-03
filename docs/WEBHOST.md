@@ -1,10 +1,10 @@
-# Web Host — Terminal Web no navegador (v11.0)
+# Painel no PC — dashboard somente leitura (v15.0)
 
 O Web Host mostra o portfólio completo do CoinPortracker no navegador de um computador, tablet ou outro celular **da mesma rede Wi-Fi**. Quem serve o painel é o próprio celular, sem nuvem, sem conta, sem túnel e sem serviço pago. O painel é **somente leitura**: todos os controles ficam no app.
 
 ## Passo a passo
 1. Conecte o celular e o computador à mesma rede Wi-Fi (ou ligue o roteador do celular e conecte o computador a ele).
-2. No app: **Ajustes › Web Host › Ligar o painel**. No Android 13+, permita as notificações: uma notificação fixa mostra que o painel está ligado e tem o botão **Parar**.
+2. No app: **Ajustes › Painel no PC › Ligar painel**. No Android 13+, permita as notificações: uma notificação fixa mostra que o painel está ligado e tem o botão **Parar**.
 3. A tela mostra um **QR**, um **código** de 8 caracteres (vale 5 minutos, uso único) e o **endereço**, por exemplo `http://192.168.0.10:8787/`.
    - Computador: abra o endereço no navegador e digite o código.
    - Celular/tablet: leia o QR com a câmera (o código já vai junto).
@@ -14,15 +14,21 @@ O Web Host mostra o portfólio completo do CoinPortracker no navegador de um com
 
 Para trocar de computador, gere um novo código. Para tirar o acesso de alguém, use **Desconectar**, **Bloquear IP** ou **Encerrar todas as sessões**.
 
-## O que o painel mostra (7 visualizações)
-- **Visão Geral:** patrimônio, variação 24 h, resultado real, resumo executivo, gráfico cúbico interativo com tooltip (1D, 1S, 1M, 1A, Tudo) e principais ativos.
-- **Ativos:** tabela ordenável com busca e gaveta lateral de detalhes (`/api/v1/asset`) com preço médio, custo aberto e atividade do ativo.
-- **Lucro & Prejuízo:** KPIs de resultado real, não realizado, realizado e staking, além de tabela por ativo (`/api/v1/pnl`).
-- **Carteiras:** saldos, redes, P&L e status de sincronização por carteira (`/api/v1/wallets`).
-- **Alocação:** rosca SVG interativa por ativo, rede e carteira (`/api/v1/allocation`).
-- **Staking:** contas de staking SOL, principal, recompensas e APR (`/api/v1/staking`).
+## O que o painel mostra (10 visões)
+- **Patrimônio:** total, variação 24 h, resultado real, resumo, gráfico com tooltip (1D, 1S, 1M, 1A, Tudo) e principais ativos.
+- **Gráficos:** patrimônio por período, resultado e alocação lado a lado (`/api/v1/chart`).
+- **Alocação:** rosca SVG por ativo, rede ou carteira (`/api/v1/allocation`).
+- **Ativos:** tabela ordenável com busca e gaveta de detalhes (`/api/v1/asset`).
+- **Carteiras:** saldos, redes, resultado e status por carteira (`/api/v1/wallets`).
 - **Atividade:** histórico com busca e filtro por tipo (`/api/v1/activity`).
-- **Recursos extras:** exportação CSV, 3 temas (`Obsidian`, `Midnight`, `Aurora`), atalhos de teclado (`1–7`, `/`, `R`, `H`, `Esc`), máscara local de privacidade e configuração em tempo real via `/api/v1/meta`.
+- **Lucro e prejuízo:** resultado real, não realizado, realizado e staking, por ativo (`/api/v1/pnl`).
+- **Contábil:** custo das compras, Bens e Direitos em 31/12, origem do custo, vendas por mês e rendimentos de staking (`/api/v1/accounting`).
+- **Metas:** meta de patrimônio e progresso (`/api/v1/goals`).
+- **Staking:** contas, principal, recompensas e APR (`/api/v1/staking`).
+- **Extras:** exportação CSV local, atalhos de teclado (`1–9`, `0`, `/`, `R`, `H`, `Esc`) e máscara local de privacidade. O layout se adapta a monitores largos, notebooks e tablets.
+
+### Somente leitura, garantido por teste
+A API `/api/v1/*` aceita apenas `GET`. Qualquer `POST`, `PUT`, `PATCH` ou `DELETE` recebe `405` com `Allow: GET`. Os únicos `POST` do servidor são `/auth/pair` e `/auth/logout`, que tratam só da sessão do navegador. Não há controle no painel que altere carteiras, ajustes ou dados do celular. O `WebHostReadOnlyTest` verifica isso em cada versão.
 
 Com **Ocultar valores** ligado no app (ou no painel), todo valor sai mascarado e o gráfico só exibe a forma normalizada.
 

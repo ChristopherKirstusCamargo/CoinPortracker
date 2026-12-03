@@ -36,15 +36,19 @@ Estes arquivos fazem parte do código-fonte e são necessários para compilar. T
 | `app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png` | 20163 | `7bce10626038f5941df1851ffa3ff8788ec0c917d6dc629f145276116866f603` |
 | `design/icon/ic_launcher_512.png` | 33910 | `aac235cb60c37120a8e27a50e5fb1318db3c3e8c41cf8479e74aaf1e5e86d2ff` |
 | `design/icon/preview.png` | 195982 | `7d57b216b91bb231edb4dc9376f9abbc4ead20e254c6cda87543edde5ab2ae58` |
-| `docs/screenshots/ajustes.jpg` | 70071 | `a0087e6820690e0e6645ea9918c72da52714c7608c38f5bf868f2f9c0fb6b95b` |
+| `docs/screenshots/ajustes.jpg` | 63689 | `241124c7d10641f0e4b622b3287be100be37a182538324e4eef93d6e72258f2e` |
 | `docs/screenshots/alertas.jpg` | 43438 | `689a7c4c749cd719aa8e5babda1bfc0ffe6859efdaeffe60f563d0915cc8effd` |
-| `docs/screenshots/analise.jpg` | 68140 | `e185ae0903607e26038d433224d81e679a9e351ae422779ffb9c859526a09e6a` |
+| `docs/screenshots/analise.jpg` | 67110 | `0236af8a883b70dbc76800cca8b419ee1643ec2d36c6dd485f96b688fea3c49f` |
 | `docs/screenshots/atividade.jpg` | 79008 | `43a43bbbacd8d2a4da843d60fb3ad95e13c3cbc773a90602c84522f273be52ea` |
 | `docs/screenshots/ativo_detalhe.jpg` | 64104 | `c8fa0b9a77592d3442c9bc4ff90d13f4287fba4a4bb3806b4d32f3e07f043136` |
 | `docs/screenshots/ativos.jpg` | 81446 | `fbd76180dccc945469f32f747647d2312ae124fa552d2c1549f6e334ca313fe9` |
-| `docs/screenshots/inicio.jpg` | 77598 | `0261cf9c731bbda20ab42927464fb4356fd5cfb9907a30df0adcf696703e0647` |
+| `docs/screenshots/cartao.jpg` | 39899 | `52b34c1c5c631b14703e7e1c926b2fd6c10d1cc38d208e7297339a4714e60ad2` |
+| `docs/screenshots/contabil.jpg` | 81416 | `898a96ba6b009cb035f472514ca854736075471cd31e29612734230ff739b015` |
+| `docs/screenshots/contabil_aquisicoes.jpg` | 83408 | `900f32bd89468989a35bc764d6197bcd3d0a5b3c3cb4c10e7f2b2dc64e2aaf3f` |
+| `docs/screenshots/inicio.jpg` | 67750 | `5eb7220f5730ccf029a1e2309dc4587d49c882c5efa6d0079ad04b6e256b2cde` |
 | `docs/screenshots/inicio_tema_claro.jpg` | 71696 | `e57be0155191f0da53cbcd4b0b554566ace647208885102fa8da41f33048a5fd` |
 | `docs/screenshots/lucro_prejuizo.jpg` | 84673 | `0f6e48b105aec53338e731751d80967481f3df7654fbc12248ce1047744e8889` |
+| `docs/screenshots/painel_pc.jpg` | 98568 | `120539fe2912187e18ac777f7a584fbc1fe64c2d96c8068f2d89bb38dc730f3d` |
 | `docs/screenshots/seguranca_backup.jpg` | 51067 | `050e40fb329d8564924603b71bdf36bfbe42aaba13b1f6866b126ae31f2630fd` |
 | `gradle/wrapper/gradle-wrapper.jar` | 43583 | `2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046` |
 
