@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -37,36 +38,13 @@ import kotlin.math.roundToInt
 fun LineChart(xs: LongArray, ys: FloatArray, color: Color, modifier: Modifier, onScrub: (Int?) -> Unit) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(ys) { progress.snapTo(0f); progress.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(640, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing)) }
-    var scrub by remember { mutableIntStateOf(-1) }
+    val scrubState = remember { mutableIntStateOf(-1) }
     val haptic = LocalHapticFeedback.current
     val guide = color.copy(alpha = 0.35f)
     val n = ys.size
+    val fx = remember(n) { ChartScrubMath.uniform(n) }
     Box(modifier
-        .pointerInput(ys) {
-            if (n < 2) return@pointerInput
-            fun idx(x: Float) = ((x / size.width) * (n - 1)).roundToInt().coerceIn(0, n - 1)
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                var started = false
-                var total = Offset.Zero
-                var pointer = down
-                while (true) {
-                    val ev = awaitPointerEvent()
-                    val ch = ev.changes.firstOrNull { it.id == pointer.id } ?: break
-                    if (!ch.pressed) break
-                    total += ch.positionChange()
-                    if (!started && abs(total.x) > 6f && abs(total.x) > abs(total.y)) started = true
-                    if (!started && abs(total.y) > 12f) break // rolagem vertical: devolve o gesto à lista
-                    if (started) {
-                        ch.consume()
-                        val i = idx(ch.position.x)
-                        if (i != scrub) { scrub = i; onScrub(i); if (com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-                    }
-                    pointer = ch
-                }
-                if (scrub != -1) { scrub = -1; onScrub(null) }
-            }
-        }
+        .chartScrub(fx, 10.dp, scrubState, haptic, onScrub)
         .drawWithCache {
             val path = Path(); val area = Path()
             var lo = Float.MAX_VALUE; var hi = -Float.MAX_VALUE
@@ -97,7 +75,7 @@ fun LineChart(xs: LongArray, ys: FloatArray, color: Color, modifier: Modifier, o
                     drawPath(area, fill)
                     drawPath(path, color, style = stroke)
                 }
-                val s = scrub
+                val s = scrubState.intValue
                 if (s >= 0) {
                     val x = px(s); val y = py(s)
                     drawLine(Brush.verticalGradient(listOf(Color.Transparent, guide, Color.Transparent)), Offset(x, 0f), Offset(x, size.height), 1.2.dp.toPx(), pathEffect = dash)
@@ -114,10 +92,23 @@ fun LineChart(xs: LongArray, ys: FloatArray, color: Color, modifier: Modifier, o
 
 /** Rosca de alocação com entrada animada, pontas arredondadas e halo luminoso na fatia selecionada. */
 @Composable
-fun Donut(shares: FloatArray, colors: List<Color>, selected: Int, modifier: Modifier, track: Color) {
+fun Donut(shares: FloatArray, colors: List<Color>, selected: Int, modifier: Modifier, track: Color, onSelect: ((Int) -> Unit)? = null) {
     val anim = remember { Animatable(0f) }
     LaunchedEffect(shares.contentHashCode()) { anim.snapTo(0f); anim.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(760, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing)) }
-    Box(modifier.drawWithCache {
+    val haptic = LocalHapticFeedback.current
+    val tap = if (onSelect == null) Modifier else Modifier.pointerInput(shares.contentHashCode()) {
+        // toque curto na fatia seleciona (sem toque longo); toque no centro limpa
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val i = DonutMath.sliceAt(shares, down.position.x - size.width / 2f, down.position.y - size.height / 2f, size.width.coerceAtMost(size.height).toFloat())
+            if (i == -2) return@awaitEachGesture
+            // seleciona ao soltar sem arrastar (rolar a lista por cima da rosca não muda a seleção)
+            waitForUpOrCancellation() ?: return@awaitEachGesture
+            if (com.coinportracker.ui.theme.Motion.haptics && i >= 0) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onSelect(i)
+        }
+    }
+    Box(modifier.then(tap).drawWithCache {
         val w = size.minDimension * 0.13f
         val inset = w / 2 + 8.dp.toPx()
         val arcSize = Size(size.minDimension - inset * 2, size.minDimension - inset * 2)
@@ -162,29 +153,10 @@ fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gai
         if (prev == null) { morph.snapTo(1f); return@LaunchedEffect }
         morph.snapTo(0f); morph.animateTo(1f, tween(com.coinportracker.ui.theme.Motion.prefs.dur(450, com.coinportracker.ui.theme.Motion.prefs.chartSpeed), easing = FastOutSlowInEasing))
     }
-    var scrub by remember { mutableIntStateOf(-1) }
+    val scrubState = remember { mutableIntStateOf(-1) }
     val haptic = LocalHapticFeedback.current
     Box(modifier
-        .pointerInput(xs) {
-            if (n < 2) return@pointerInput
-            val padX = 10.dp.toPx()
-            fun idx(x: Float): Int { val f = ((x - padX) / (size.width - 2 * padX)).coerceIn(0f, 1f); return norm.nearest(f) }
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                var started = false; var total = Offset.Zero; var pointer = down
-                while (true) {
-                    val ev = awaitPointerEvent()
-                    val ch = ev.changes.firstOrNull { it.id == pointer.id } ?: break
-                    if (!ch.pressed) break
-                    total += ch.positionChange()
-                    if (!started && abs(total.x) > 6f && abs(total.x) > abs(total.y)) started = true
-                    if (!started && abs(total.y) > 12f) break
-                    if (started) { ch.consume(); val i = idx(ch.position.x); if (i != scrub) { scrub = i; onScrub(i); if (com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
-                    pointer = ch
-                }
-                if (scrub != -1) { scrub = -1; onScrub(null) }
-            }
-        }
+        .chartScrub(norm.fx, 10.dp, scrubState, haptic, onScrub)
         .drawWithCache {
             val stroke = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
@@ -244,7 +216,7 @@ fun PnlChart(xs: LongArray, ys: FloatArray, base: FloatArray?, color: Color, gai
                     clipPath(below) { drawPath(band, lossFill); drawPath(line, loss, style = stroke) }
                     drawPath(bl, baseLine, style = baseStroke)
                 }
-                val s = scrub
+                val s = scrubState.intValue
                 val dotI = if (s >= 0) s.coerceAtMost(last) else last
                 val dotC = if (c.b == null) color else if (yv(dotI) <= yb(dotI)) gain else loss
                 if (s >= 0) {
@@ -273,7 +245,7 @@ internal class ChartNorm(val fx: FloatArray, val y: FloatArray, val b: FloatArra
     }
     fun sampleY(f: Float) = sample(y, f)
     fun sampleB(f: Float) = b?.let { sample(it, f) } ?: sampleY(f)
-    fun nearest(f: Float): Int { var best = 0; var d = Float.MAX_VALUE; for (i in fx.indices) { val e = abs(fx[i] - f); if (e < d) { d = e; best = i } }; return best }
+    fun nearest(f: Float): Int = ChartScrubMath.nearest(fx, f)
     /** Estado intermediário de um morph interrompido (para encadear trocas rápidas de período sem salto). */
     fun lerpFrom(from: ChartNorm?, t: Float): ChartNorm {
         if (from == null) return this
@@ -295,4 +267,19 @@ internal fun chartNorm(xs: LongArray, ys: FloatArray, base: FloatArray?): ChartN
     val med = steps.getOrNull(steps.size / 2) ?: 0L
     val gap = BooleanArray(n) { it > 0 && med > 0 && xs[it] - xs[it - 1] > 3 * med }
     return ChartNorm(fx, FloatArray(n) { (ys[it] - lo) / range }, b?.let { bb -> FloatArray(n) { (bb[it] - lo) / range } }, gap)
+}
+
+/** Fatia sob o toque: índice, -1 no furo central (limpa a seleção) ou -2 fora da rosca. */
+object DonutMath {
+    fun sliceAt(shares: FloatArray, dx: Float, dy: Float, minDim: Float): Int {
+        val r = kotlin.math.sqrt(dx * dx + dy * dy)
+        if (r > minDim * 0.5f) return -2
+        if (r < minDim * 0.26f) return -1
+        val total = shares.sum().takeIf { it > 0f } ?: return -1
+        var ang = Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()).toFloat() + 90f
+        if (ang < 0f) ang += 360f
+        var acc = 0f
+        for (i in shares.indices) { acc += shares[i] / total * 360f; if (ang < acc) return i }
+        return shares.lastIndex
+    }
 }

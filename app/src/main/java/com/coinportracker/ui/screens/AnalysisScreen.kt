@@ -58,7 +58,7 @@ fun AnalysisScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
                     val shares = remember(items) { FloatArray(items.size) { items[it].share.toFloat() } }
-                    Donut(shares, palette, sel, Modifier.size(220.dp), LocalExtra.current.cardHigh)
+                    Donut(shares, palette, sel, Modifier.size(220.dp), LocalExtra.current.cardHigh) { i -> sel = if (i == sel) -1 else i }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val it = items.getOrNull(sel)
                         Text(it?.label ?: "Total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp))

@@ -25,8 +25,6 @@ import com.coinportracker.portfolio.Explanation
 import com.coinportracker.transactions.LedgerEngine
 import com.coinportracker.ui.MainViewModel
 import com.coinportracker.ui.Refreshable
-import com.coinportracker.ui.charts.LineChart
-import com.coinportracker.ui.charts.Series
 import com.coinportracker.ui.components.*
 import com.coinportracker.ui.theme.LocalExtra
 
