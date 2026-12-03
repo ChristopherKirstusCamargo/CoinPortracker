@@ -165,14 +165,23 @@ tr.clickable { cursor: pointer; transition: background 120ms ease; }
 tr.clickable:hover { background: rgba(255,255,255,0.04); }
 .num { text-align: right; }
 .sym-cell { display: flex; align-items: center; gap: 10px; }
-.sym-avatar { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.22)); border: 1px solid var(--border-hi); display: grid; place-items: center; font-weight: 800; font-size: 11.5px; color: var(--accent); flex-shrink: 0; }
+.sym-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.08)); border: 1px solid var(--border-hi); display: grid; place-items: center; font-weight: 800; font-size: 11px; color: var(--accent); flex-shrink: 0; position: relative; overflow: hidden; }
+.sym-avatar .sym-fallback { line-height: 1; letter-spacing: 0.02em; }
+.sym-avatar.has-logo { background: #f3f3f4; border-color: rgba(255,255,255,0.12); color: transparent; }
+.sym-avatar.has-logo .sym-fallback { opacity: 0; }
+.sym-logo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.sym-avatar-sm { width: 22px; height: 22px; font-size: 8px; }
+.sym-avatar-lg { width: 40px; height: 40px; font-size: 13px; }
+.card-title-row { display: inline-flex; align-items: center; gap: 10px; }
+.alloc-lab { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.chip-net { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; }
 .chip-row { display: flex; gap: 4px; flex-wrap: wrap; }
 .chip { font-size: 11px; padding: 2px 7px; border-radius: 7px; background: var(--glass-soft); border: 1px solid var(--border); color: var(--muted); }
 
 /* Allocation Donut */
 .alloc-wrap { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: center; }
 .alloc-legend { display: grid; gap: 8px; }
-.alloc-row { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 10px; align-items: center; font-size: 13px; padding: 6px 8px; border-radius: 10px; }
+.alloc-row { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 10px; align-items: center; font-size: 13px; padding: 6px 8px; border-radius: 10px; }
 .alloc-row:hover { background: var(--glass-soft); }
 .swatch { width: 10px; height: 10px; border-radius: 3px; }
 

@@ -53,6 +53,40 @@
     return n;
   };
 
+  /** Logo do ativo (arquivo local do host) com círculo das iniciais se a imagem falhar ou não existir. */
+  function coinMark(symbol, icon, cls) {
+    const wrap = el("div", "sym-avatar" + (cls ? " " + cls : ""));
+    const raw = String(symbol || "").trim();
+    const letters = (raw.replace(/[^A-Za-z0-9]/g, "") || "?").slice(0, raw.length <= 3 ? raw.length : 2).toUpperCase();
+    wrap.appendChild(el("span", "sym-fallback", letters));
+    if (icon) {
+      const img = document.createElement("img");
+      img.className = "sym-logo";
+      img.alt = raw;
+      img.src = icon;
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => wrap.classList.add("has-logo");
+      img.onerror = () => { img.remove(); wrap.classList.remove("has-logo"); };
+      wrap.appendChild(img);
+    }
+    return wrap;
+  }
+
+  function assetCell(symbol, name, icon, sub) {
+    const sc = el("div", "sym-cell");
+    sc.appendChild(coinMark(symbol, icon));
+    const info = el("div");
+    info.appendChild(el("div", "", symbol || "—"));
+    if (name || sub) {
+      const m = el("div", "muted", name || sub);
+      m.style.fontSize = "11.5px";
+      info.appendChild(m);
+    }
+    sc.appendChild(info);
+    return sc;
+  }
+
   function showToast(msg) {
     const t = $("toast");
     t.textContent = msg;
@@ -447,15 +481,7 @@
         tr.onclick = () => openAssetDrawer(a.key);
 
         const tdSym = el("td");
-        const sc = el("div", "sym-cell");
-        sc.appendChild(el("div", "sym-avatar", a.symbol.slice(0, 4)));
-        const info = el("div");
-        info.appendChild(el("div", "", a.symbol));
-        const sub = el("div", "muted", a.name);
-        sub.style.fontSize = "11.5px";
-        info.appendChild(sub);
-        sc.appendChild(info);
-        tdSym.appendChild(sc);
+        tdSym.appendChild(assetCell(a.symbol, a.name, a.icon));
 
         const tdPrice = el("td", "num", a.price);
         const tdAmt = el("td", "num", mask(a.amount));
@@ -511,7 +537,7 @@
       const tr = el("tr", "clickable");
       tr.onclick = () => openAssetDrawer(it.key);
       tr.append(
-        el("td", "", it.symbol + " · " + it.name),
+        (() => { const td = el("td"); td.appendChild(assetCell(it.symbol, it.name, it.icon)); return td; })(),
         el("td", "num", mask(it.value)),
         el("td", "num muted", mask(it.cost)),
         el("td", "num muted", it.avgCost || "—"),
@@ -544,7 +570,12 @@
       const tr = el("tr");
       const tdNets = el("td");
       const cr = el("div", "chip-row");
-      (w.networks || []).forEach((n) => cr.appendChild(el("span", "chip", n)));
+      (w.networks || []).forEach((n, i) => {
+        const chip = el("span", "chip chip-net");
+        chip.appendChild(coinMark(n, (w.icons || [])[i], "sym-avatar-sm"));
+        chip.appendChild(document.createTextNode(n));
+        cr.appendChild(chip);
+      });
       tdNets.appendChild(cr);
       const tdSt = el("td");
       tdSt.appendChild(badge(w.error ? "Erro" : "OK", w.error ? "down" : "up"));
@@ -607,7 +638,10 @@
       const row = el("div", "alloc-row");
       const sw = el("span", "swatch");
       sw.style.background = PALETTE[idx % PALETTE.length];
-      row.append(sw, el("span", "", s.label), el("span", "muted", (s.share * 100).toFixed(1) + "%"), el("span", "", mask(s.value)));
+      const lab = el("span", "alloc-lab");
+      lab.appendChild(coinMark(s.label, s.icon, "sym-avatar-sm"));
+      lab.appendChild(el("span", "", s.label));
+      row.append(sw, lab, el("span", "muted", (s.share * 100).toFixed(1) + "%"), el("span", "", mask(s.value)));
       legend.appendChild(row);
     });
 
@@ -619,7 +653,10 @@
   function renderStaking() {
     const card = el("section", "glass card");
     const head = el("div", "card-head");
-    head.appendChild(el("span", "card-title", "Staking Solana"));
+    const title = el("span", "card-title card-title-row");
+    title.appendChild(coinMark("SOL", state.staking && state.staking.icon));
+    title.appendChild(document.createTextNode("Staking Solana"));
+    head.appendChild(title);
     head.appendChild(badge("Rendimento: " + mask((state.staking && state.staking.total) || "—"), "up"));
     card.appendChild(head);
 
@@ -679,7 +716,7 @@
       const dt = tx.time ? new Date(tx.time).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
       tr.append(
         el("td", "", tx.label),
-        el("td", "", tx.symbol),
+        (() => { const td = el("td"); td.appendChild(assetCell(tx.symbol, tx.network, tx.icon)); return td; })(),
         el("td", "num", mask(tx.amount)),
         el("td", "muted", tx.network),
         el("td", "muted", tx.wallet),
@@ -696,6 +733,9 @@
       const d = await req("/api/v1/asset?id=" + encodeURIComponent(key));
       $("drawerSym").textContent = d.symbol;
       $("drawerName").textContent = d.name;
+      const markHost = $("drawerMark");
+      markHost.textContent = "";
+      markHost.appendChild(coinMark(d.symbol, d.icon, "sym-avatar-lg"));
       const body = $("drawerBody");
       body.textContent = "";
 
@@ -817,7 +857,12 @@
     const tb = el("tbody");
     rows.forEach((r) => {
       const row = el("tr");
-      r.forEach((v, i) => row.appendChild(el("td", numCols.includes(i) ? "num" : "", v)));
+      r.forEach((v, i) => {
+        const td = el("td", numCols.includes(i) ? "num" : "");
+        if (v instanceof Node) td.appendChild(v);
+        else td.textContent = v == null ? "" : String(v);
+        row.appendChild(td);
+      });
       tb.appendChild(row);
     });
     t.appendChild(tb);
@@ -841,9 +886,12 @@
     g.appendChild(pc);
     const al = card("Alocação", "span-6");
     const list = (state.allocation && state.allocation.byAsset) || [];
-    list.slice(0, 6).forEach((a, i) => {
+    list.slice(0, 6).forEach((a) => {
       const r = el("div", "kv-row");
-      r.appendChild(el("span", "", a.label || "—"));
+      const lab = el("span", "alloc-lab");
+      lab.appendChild(coinMark(a.label, a.icon, "sym-avatar-sm"));
+      lab.appendChild(el("span", "", a.label || "—"));
+      r.appendChild(lab);
       r.appendChild(el("span", "muted", ((a.share || 0) * 100).toFixed(1) + "% · " + mask(a.value)));
       al.appendChild(r);
     });
@@ -862,7 +910,12 @@
     top.appendChild(kpi("Imposto sugerido", mask(a.taxYear), "Ganho " + mask(a.gainYear)));
     g.appendChild(top);
     const h = card("Bens e Direitos · 31/12/" + a.year, "span-8");
-    h.appendChild(table(["Ativo", "Código", "Quantidade", "Custo"], (a.holdings || []).map((x) => [x.symbol + (x.estimated ? " · estimado" : ""), x.code, mask(x.qty), mask(x.cost)]), [2, 3]));
+    h.appendChild(table(["Ativo", "Código", "Quantidade", "Custo"], (a.holdings || []).map((x) => {
+      const cell = el("div", "sym-cell");
+      cell.appendChild(coinMark(x.symbol, x.icon));
+      cell.appendChild(el("span", "", x.symbol + (x.estimated ? " · estimado" : "")));
+      return [cell, x.code, mask(x.qty), mask(x.cost)];
+    }), [2, 3]));
     if (!(a.holdings || []).length) h.appendChild(el("div", "muted", "Sem posição com custo."));
     g.appendChild(h);
     const src = card("Origem do custo", "span-4");

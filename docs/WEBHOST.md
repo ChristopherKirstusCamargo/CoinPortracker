@@ -1,4 +1,4 @@
-# Painel no PC — dashboard somente leitura (v15.0)
+# Painel no PC — dashboard somente leitura (v15.0.1)
 
 O Web Host mostra o portfólio completo do CoinPortracker no navegador de um computador, tablet ou outro celular **da mesma rede Wi-Fi**. Quem serve o painel é o próprio celular, sem nuvem, sem conta, sem túnel e sem serviço pago. O painel é **somente leitura**: todos os controles ficam no app.
 
@@ -15,6 +15,7 @@ O Web Host mostra o portfólio completo do CoinPortracker no navegador de um com
 Para trocar de computador, gere um novo código. Para tirar o acesso de alguém, use **Desconectar**, **Bloquear IP** ou **Encerrar todas as sessões**.
 
 ## O que o painel mostra (10 visões)
+- **Logos das moedas:** SOL, BTC e os demais ativos conhecidos aparecem com o mesmo ícone do app (arquivos locais em `/icons/…`, só GET). Sem imagem, um círculo com as iniciais. Os ícones entram em todas as visões que listam um ativo.
 - **Patrimônio:** total, variação 24 h, resultado real, resumo, gráfico com tooltip (1D, 1S, 1M, 1A, Tudo) e principais ativos.
 - **Gráficos:** patrimônio por período, resultado e alocação lado a lado (`/api/v1/chart`).
 - **Alocação:** rosca SVG por ativo, rede ou carteira (`/api/v1/allocation`).

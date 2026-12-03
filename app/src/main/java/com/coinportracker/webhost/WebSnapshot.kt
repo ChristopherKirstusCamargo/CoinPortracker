@@ -67,7 +67,8 @@ object WebSnapshot {
                 append(",\"pnl\":").append(s(r?.pnl?.let { h.signed(it) } ?: "—")).append(",\"pnlPct\":").append(s(r?.pnlPct?.let { Fmt.pct(it) } ?: "—")).append(",\"pnlDir\":").append(up(upOf(r?.pnl)))
                 append(",\"avgCost\":").append(s(r?.avgCost?.let { h.price(it.toDouble()) } ?: "—"))
                 append(",\"cost\":").append(s(r?.cost?.let { h.money(it.toDouble()) } ?: "—"))
-                append(",\"networks\":").append(arr(a.networks.map { s(it.label) })).append(",\"staking\":").append(a.staking).append(",\"manual\":").append(a.manual).append('}')
+                append(",\"networks\":").append(arr(a.networks.map { s(it.label) })).append(",\"staking\":").append(a.staking).append(",\"manual\":").append(a.manual)
+                append(WebIcons.field(symbol = a.symbol, key = a.key, priceKey = a.priceKey)).append('}')
             }
         }
         return "{\"hidden\":${h.hide},\"items\":${arr(rows)}}"
@@ -75,23 +76,24 @@ object WebSnapshot {
 
     fun allocation(h: HubState): String {
         val total = h.agg.totalUsd.takeIf { it > 0 } ?: 0.0
-        val byAsset = h.agg.assets.take(12).map { a -> slice(h, a.symbol, a.valueUsd, if (total > 0) a.valueUsd / total else 0.0) } +
-            (h.agg.assets.drop(12).sumOf { it.valueUsd }.takeIf { it > 0 }?.let { listOf(slice(h, "Outros", it, if (total > 0) it / total else 0.0)) } ?: emptyList())
-        val byNet = h.agg.byNetwork.map { slice(h, it.label, it.valueUsd, it.share) }
-        val byWallet = h.agg.byWallet.map { slice(h, it.label, it.valueUsd, it.share) }
+        val byAsset = h.agg.assets.take(12).map { a -> slice(h, a.symbol, a.valueUsd, if (total > 0) a.valueUsd / total else 0.0, WebIcons.href(a.symbol, a.key, a.priceKey)) } +
+            (h.agg.assets.drop(12).sumOf { it.valueUsd }.takeIf { it > 0 }?.let { listOf(slice(h, "Outros", it, if (total > 0) it / total else 0.0, null)) } ?: emptyList())
+        val byNet = h.agg.byNetwork.map { slice(h, it.label, it.valueUsd, it.share, WebIcons.href(networkLabel = it.label)) }
+        val byWallet = h.agg.byWallet.map { slice(h, it.label, it.valueUsd, it.share, null) }
         return "{\"byAsset\":${arr(byAsset)},\"byNetwork\":${arr(byNet)},\"byWallet\":${arr(byWallet)}}"
     }
 
-    private fun slice(h: HubState, label: String, usd: Double, share: Double) =
-        "{\"label\":${s(label.take(48))},\"value\":${s(h.money(usd))},\"share\":${"%.4f".format(java.util.Locale.ROOT, share.coerceIn(0.0, 1.0))}}"
+    private fun slice(h: HubState, label: String, usd: Double, share: Double, icon: String?) =
+        "{\"label\":${s(label.take(48))},\"value\":${s(h.money(usd))},\"share\":${"%.4f".format(java.util.Locale.ROOT, share.coerceIn(0.0, 1.0))},\"icon\":${s(icon)}}"
 
     fun staking(h: HubState): String {
+        val sol = WebIcons.href(symbol = "SOL")
         val items = h.stakes.map { st ->
             "{\"account\":${s(walletAddressShort(st.account))},\"principal\":${s(Fmt.qty(BigDecimal.valueOf(st.principalSol), h.hide) + " SOL")}," +
                 "\"rewards\":${s(Fmt.qty(BigDecimal.valueOf(st.rewardsSol), h.hide) + " SOL")},\"rewardsValue\":${s(h.money(st.rewardsUsd))}," +
-                "\"apr\":${s(st.aprPct?.let { Fmt.pct(BigDecimal.valueOf(it), signed = false) } ?: "—")},\"complete\":${st.complete},\"epochs\":${st.epochs.size}}"
+                "\"apr\":${s(st.aprPct?.let { Fmt.pct(BigDecimal.valueOf(it), signed = false) } ?: "—")},\"complete\":${st.complete},\"epochs\":${st.epochs.size},\"icon\":${s(sol)}}"
         }
-        return "{\"total\":${s(h.money(h.stakingYieldUsd()))},\"items\":${arr(items)}}"
+        return "{\"total\":${s(h.money(h.stakingYieldUsd()))},\"icon\":${s(sol)},\"items\":${arr(items)}}"
     }
 
     fun activity(h: HubState, rows: List<ChainActivityEntity>, stakeSigs: Set<String>, q: Map<String, String>): String {
@@ -111,7 +113,7 @@ object WebSnapshot {
             "{\"kind\":${s(c.kind.name)},\"label\":${s(c.kind.label)},\"symbol\":${s(r.symbol.take(16))}," +
                 "\"amount\":${s(if (amount == null) "—" else if (h.hide) Fmt.MASK else sign + Fmt.qty(amount.abs()))},\"parts\":${c.rows.size}," +
                 "\"network\":${s(Network.byName(r.network)?.label ?: r.network.take(24))},\"wallet\":${s(names[r.walletId]?.take(40) ?: "")}," +
-                "\"time\":${c.timestamp},\"failed\":${r.failed}}"
+                "\"time\":${c.timestamp},\"failed\":${r.failed}" + WebIcons.field(symbol = r.symbol, networkLabel = Network.byName(r.network)?.label ?: r.network) + "}"
         }
         return "{\"total\":${all.size},\"offset\":$offset,\"items\":${arr(page)}}"
     }
@@ -143,6 +145,7 @@ object WebSnapshot {
                 append(",\"value\":").append(s(h.money(w.valueUsd))).append(",\"share\":").append(s(share))
                 append(",\"pnl\":").append(s(pnlStr)).append(",\"pnlDir\":").append(up(upOf(w.pnlUsd)))
                 append(",\"networks\":").append(arr(w.networks.map { s(it.label) }))
+                append(",\"icons\":").append(arr(w.networks.map { s(WebIcons.href(networkLabel = it.label)) }))
                 append(",\"lastSync\":").append(w.lastSyncAt ?: 0L)
                 append(",\"error\":").append(s(w.error?.take(120))).append(",\"watch\":").append(w.watch).append('}')
             }
@@ -161,7 +164,8 @@ object WebSnapshot {
                 append(",\"cost\":").append(s(r.cost?.let { h.money(it.toDouble()) } ?: "—"))
                 append(",\"avgCost\":").append(s(r.avgCost?.let { h.price(it.toDouble()) } ?: "—"))
                 append(",\"pnl\":").append(s(r.pnl?.let { h.signed(it) } ?: "—")).append(",\"pnlPct\":").append(s(r.pnlPct?.let { Fmt.pct(it) } ?: "—")).append(",\"pnlDir\":").append(up(upOf(r.pnl)))
-                append(",\"sort\":").append(if (h.hide) 0.0 else (r.pnl?.abs()?.toDouble() ?: 0.0)).append('}')
+                append(",\"sort\":").append(if (h.hide) 0.0 else (r.pnl?.abs()?.toDouble() ?: 0.0))
+                append(WebIcons.field(symbol = a.symbol, key = a.key, priceKey = a.priceKey)).append('}')
             }
         }
         return buildString {
@@ -206,6 +210,7 @@ object WebSnapshot {
             append(",\"avgCost\":").append(s(r?.avgCost?.let { h.price(it.toDouble()) } ?: "—"))
             append(",\"cost\":").append(s(r?.cost?.let { h.money(it.toDouble()) } ?: "—"))
             append(",\"networks\":").append(arr(a.networks.map { s(it.label) })).append(",\"staking\":").append(a.staking).append(",\"manual\":").append(a.manual)
+            append(WebIcons.field(symbol = a.symbol, key = a.key, priceKey = a.priceKey))
             append(",\"activity\":").append(arr(matching)).append('}')
         }
     }
@@ -239,7 +244,7 @@ object WebSnapshot {
         fun brl(v: BigDecimal?) = s(if (v == null) "—" else if (h.hide) Fmt.MASK else com.coinportracker.tax.TaxEngine.brl(v))
         val latest = r.years.lastOrNull()
         val holdings = latest?.let { r.holdingsByYear[it] }.orEmpty().map { x ->
-            "{\"symbol\":${s(x.symbol)},\"qty\":${s(if (h.hide) Fmt.MASK else Fmt.qty(x.qty))},\"cost\":${brl(x.costBrl)},\"estimated\":${x.estimated},\"code\":${s(x.group + "/" + x.code)}}"
+            "{\"symbol\":${s(x.symbol)},\"qty\":${s(if (h.hide) Fmt.MASK else Fmt.qty(x.qty))},\"cost\":${brl(x.costBrl)},\"estimated\":${x.estimated},\"code\":${s(x.group + "/" + x.code)}" + WebIcons.field(symbol = x.symbol) + "}"
         }
         val purchases = r.lots.filter { it.origin == com.coinportracker.tax.LotOrigin.PURCHASE }
         val sources = com.coinportracker.tax.LotSource.entries.mapNotNull { src ->

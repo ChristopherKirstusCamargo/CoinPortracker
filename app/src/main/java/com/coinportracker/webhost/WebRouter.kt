@@ -44,7 +44,7 @@ class WebRouter(
         r.headers["X-Content-Type-Options"] = "nosniff"
         r.headers["X-Frame-Options"] = "DENY"
         r.headers["Referrer-Policy"] = "no-referrer"
-        r.headers["Cache-Control"] = "no-store"
+        r.headers.putIfAbsent("Cache-Control", "no-store")
         r.headers["Cross-Origin-Opener-Policy"] = "same-origin"
         r.headers["Cross-Origin-Resource-Policy"] = "same-origin"
         r.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
@@ -65,6 +65,7 @@ class WebRouter(
             val b = assets(file) ?: return HttpResponse.error(404, "Não encontrado")
             return HttpResponse(200, type, b)
         }
+        if (req.path.startsWith("/icons/")) return icon(req, get)
         return when {
             req.path == "/auth/pair" -> if (req.method != "POST") methodNotAllowed("POST") else if (preview) HttpResponse.error(404, "Não encontrado") else pair(req, ip, host)
             req.path == "/auth/status" -> if (!get) methodNotAllowed("GET") else if (preview) HttpResponse.error(404, "Não encontrado") else status(req, ip)
@@ -72,6 +73,16 @@ class WebRouter(
             req.path.startsWith("/api/v1/") -> api(req, ip, preview, get)
             else -> HttpResponse.error(404, "Não encontrado")
         }
+    }
+
+    /** Logos embutidos (SOL, BTC e demais nativos). Só GET; nomes simples, sem autenticação (são marcas públicas). */
+    private fun icon(req: HttpRequest, get: Boolean): HttpResponse {
+        if (!get) return methodNotAllowed("GET")
+        val name = req.path.removePrefix("/icons/")
+        if (!WebIcons.isBundledName(name)) return HttpResponse.error(404, "Não encontrado")
+        val b = assets("icons/$name") ?: return HttpResponse.error(404, "Não encontrado")
+        val type = if (name.endsWith(".svg")) "image/svg+xml" else "image/png"
+        return HttpResponse(200, type, b).also { it.headers["Cache-Control"] = "public, max-age=86400" }
     }
 
     private fun methodNotAllowed(allow: String) = HttpResponse.error(405, "Método não permitido (painel só leitura).").also { it.headers["Allow"] = allow }

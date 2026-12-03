@@ -57,7 +57,7 @@ class WebHostReadOnlyTest {
 
     @Test fun staticFilesAreGetOnly() {
         val (r, token) = setup()
-        listOf("/", "/index.html", "/app.js", "/app.css", "/icon.svg").forEach { p ->
+        listOf("/", "/index.html", "/app.js", "/app.css", "/icon.svg", "/icons/sol.png", "/icons/btc.png").forEach { p ->
             assertEquals(p, 405, r.handle(req("POST", p, token), "192.168.0.9").status)
             assertEquals(p, 405, r.handle(req("PUT", p, token), "192.168.0.9").status)
         }
