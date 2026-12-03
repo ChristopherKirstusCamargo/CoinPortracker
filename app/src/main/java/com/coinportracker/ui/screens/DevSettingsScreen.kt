@@ -61,11 +61,11 @@ fun DevSettingsScreen(nav: androidx.navigation.NavHostController, section: Strin
 @Composable
 private fun DevHub(nav: androidx.navigation.NavHostController, repo: DevConfigRepository) {
     Column(Modifier.fillMaxSize()) {
-        V2TopBar("Avançado (Dev)", { nav.popBackStack() }) {
+        V2TopBar("Avançado", { nav.popBackStack() }) {
             IconButton(onClick = { nav.navigate("dev/manual") }) { Icon(Icons.Outlined.HelpOutline, "Ajuda") }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 32.dp)) {
-            Text("Fontes, redes e diagnóstico. Só dados e endereços — nunca chave privada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Fontes, redes e diagnóstico.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             HubRow("Fontes por rede", "RPC e indexador, ordem, testar, failover") { nav.navigate("dev/chains") }
             HubRow("Fontes de preço", "Kraken, DefiLlama, CoinGecko…") { nav.navigate("dev/prices") }
@@ -102,7 +102,7 @@ private fun HubRow(title: String, sub: String, onClick: () -> Unit) {
 @Composable
 private fun DevChainsScreen(nav: androidx.navigation.NavHostController, repo: DevConfigRepository, cfg: DevConfig) {
     Column(Modifier.fillMaxSize()) {
-        V2TopBar("Fontes por rede", { nav.popBackStack() }) {
+        V2TopBar("Provedores RPC", { nav.popBackStack() }) {
             IconButton(onClick = { nav.navigate("dev/manual") }) { Icon(Icons.Outlined.HelpOutline, "Ajuda") }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 32.dp)) {
@@ -139,7 +139,7 @@ private fun DevChainEditScreen(nav: androidx.navigation.NavHostController, repo:
     Column(Modifier.fillMaxSize()) {
         V2TopBar(n?.label ?: chain, { nav.popBackStack() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 32.dp)) {
-            Text("A ordem é a do failover: o primeiro ligado que responder vence.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("A ordem define a prioridade.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             list.forEachIndexed { i, e ->
                 CpCard(Modifier.padding(bottom = 8.dp), padding = PaddingValues(12.dp)) {
@@ -220,7 +220,7 @@ private fun DevPricesScreen(nav: androidx.navigation.NavHostController, repo: De
                     }
                 }
             }
-            Text("Adicionar endpoint (formato já suportado)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+            Text("Adicionar endpoint", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
             OutlinedTextField(addLabel, { addLabel = it }, label = { Text("Nome") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(addUrl, { addUrl = it }, label = { Text("URL base (https://…)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -341,7 +341,7 @@ private fun DevNetScreen(nav: androidx.navigation.NavHostController, repo: DevCo
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize()) {
-        V2TopBar("Rede e intervalos", { nav.popBackStack() }) { IconButton(onClick = { nav.navigate("dev/manual") }) { Icon(Icons.Outlined.HelpOutline, "Ajuda") } }
+        V2TopBar("Cache e rede", { nav.popBackStack() }) { IconButton(onClick = { nav.navigate("dev/manual") }) { Icon(Icons.Outlined.HelpOutline, "Ajuda") } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 32.dp)) {
             OutlinedTextField(connect, { connect = it }, label = { Text("Timeout de conexão (s)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(read, { read = it }, label = { Text("Timeout de leitura (s)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -352,7 +352,7 @@ private fun DevNetScreen(nav: androidx.navigation.NavHostController, repo: DevCo
             }, Modifier.padding(top = 8.dp), shape = RoundedCornerShape(12.dp)) { Text("Salvar") }
             err?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
             Spacer(Modifier.height(20.dp))
-            OutlinedButton(onClick = { nav.navigate("settings/atualizacao") }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Abrir atualização do saldo") }
+            OutlinedButton(onClick = { nav.navigate("settings/atualizacao") }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Abrir Atualização") }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = { confirmCache = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Limpar cache") }
             if (cleared) Text("Cache limpo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
@@ -429,7 +429,7 @@ private fun DevIoScreen(nav: androidx.navigation.NavHostController, repo: DevCon
     Column(Modifier.fillMaxSize()) {
         V2TopBar("Exportar e importar", { nav.popBackStack() }) { IconButton(onClick = { nav.navigate("dev/manual") }) { Icon(Icons.Outlined.HelpOutline, "Ajuda") } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 32.dp)) {
-            Text("A configuração avançada (fontes, redes, tokens, timeouts). Não inclui carteiras.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Fontes, redes e tokens. Não inclui carteiras.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             Button(onClick = { export.launch("coinportracker-dev.json") }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Exportar configuração") }
             Spacer(Modifier.height(8.dp))
@@ -445,7 +445,7 @@ private fun DevIoScreen(nav: androidx.navigation.NavHostController, repo: DevCon
                 }
             }
             Spacer(Modifier.height(20.dp))
-            Text("Backup completo (carteiras e dados), cifrado — o mesmo de Segurança e backup.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Backup completo e cifrado.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { nav.navigate("settings/seguranca") }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Abrir segurança e backup") }
             msg?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }

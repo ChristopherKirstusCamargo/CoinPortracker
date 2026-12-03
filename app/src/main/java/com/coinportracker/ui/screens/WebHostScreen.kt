@@ -96,7 +96,7 @@ fun WebHostScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        V2TopBar("Web Host (PC)", { nav.popBackStack() })
+        V2TopBar("Painel no PC", { nav.popBackStack() })
         Column(
             Modifier
                 .fillMaxSize()
@@ -182,7 +182,7 @@ fun WebHostScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                     ),
                 ) {
                     Text(
-                        if (st.running || st.starting) "Desligar Web Host" else "Ligar Web Host",
+                        if (st.running || st.starting) "Desligar painel" else "Ligar painel",
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -258,11 +258,11 @@ fun WebHostScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) {
                                     .background(Color.White)
                                     .padding(6.dp)
                             ) {
-                                Image(qr!!, contentDescription = "QR Code do Web Host", modifier = Modifier.fillMaxSize())
+                                Image(qr!!, contentDescription = "QR Code do painel", modifier = Modifier.fillMaxSize())
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("Abrir via QR Code", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Escaneie com outro aparelho ou copie o endereço acima no navegador do PC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Abra o endereço no navegador do PC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

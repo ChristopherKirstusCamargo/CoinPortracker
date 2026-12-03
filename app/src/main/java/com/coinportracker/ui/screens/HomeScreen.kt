@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -179,14 +180,15 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
             onPick = { item -> vm.updateSettings { it.copy(roll = it.roll.copy(selected = item.id)) } },
             onDismiss = { picker = false })
         CompositionLocalProvider(com.coinportracker.ui.theme.LocalHaze provides heroHaze) {
-        Column(
+        // 15.0: saldo sempre colado na base do banner, em qualquer altura (antes: Column + SpaceBetween)
+        com.coinportracker.ui.components.BottomPinnedPanel(
             Modifier
                 .fillMaxWidth()
                 .then(if (minH > 0.dp) Modifier.heightIn(min = minH) else Modifier)
+                .testTag("heroPanel")
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
+            top = {
             // barra superior
             if (!clean) {
                 Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +203,9 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
             } else {
                 Spacer(Modifier.height(1.dp))
             }
-            Column(Modifier.fillMaxWidth().padding(top = if (clean) 12.dp else 18.dp, bottom = 18.dp)) {
+            },
+            bottom = {
+            Column(Modifier.fillMaxWidth().testTag("heroBalance").padding(top = if (clean) 12.dp else 18.dp, bottom = 18.dp)) {
                 val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                 val toggleHide = { if (com.coinportracker.ui.theme.Motion.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); vm.updateSettings { it.copy(hideValues = !it.hideValues) } }
                 Column(Modifier
@@ -257,7 +261,8 @@ private fun Hero(h: HubState, media: BannerMedia?, sync: com.coinportracker.data
                     Icon(Icons.Outlined.ChevronRight, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        }
+            },
+        )
         }
     }
 }

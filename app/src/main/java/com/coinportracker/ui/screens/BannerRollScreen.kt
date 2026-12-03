@@ -92,13 +92,13 @@ fun BannerRollScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) 
     val storage by produceState(0L, roll.items) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { BannerLibrary.storageBytes(ctx) } }
 
     Column(Modifier.fillMaxSize()) {
-        V2TopBar("Rolagem de banner", { nav.popBackStack() })
+        V2TopBar("Galeria do banner", { nav.popBackStack() })
         // v5.1.1: lista preguiçosa (até 200 GIFs + 200 fotos): só as linhas visíveis compõem e decodificam miniaturas
         androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
             item("hint") {
                 Column {
                     TapHintCard(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp))
-                    Text("Toque no banner da Início para escolher a mídia: primeiro o tipo, depois o GIF ou a foto.", style = MaterialTheme.typography.bodySmall,
+                    Text("Toque no banner do Início para trocar.", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
                 }
             }
@@ -107,7 +107,7 @@ fun BannerRollScreen(vm: com.coinportracker.ui.UiModel, nav: NavHostController) 
                     SwitchRow("Ativar rolagem", if (roll.items.isEmpty()) "Adicione mídias abaixo" else null, roll.enabled) { on -> vm.updateSettings { it.copy(roll = it.roll.copy(enabled = on)) } }
                     SwitchRow("GIFs no seletor", null, roll.gifsOn) { on -> vm.updateSettings { it.copy(roll = it.roll.copy(gifsOn = on)) } }
                     SwitchRow("Fotos no seletor", null, roll.photosOn) { on -> vm.updateSettings { it.copy(roll = it.roll.copy(photosOn = on)) } }
-                    Text("Cópias guardadas no app, na qualidade original · Armazenamento: ${RollRules.fmtBytes(storage)}" + if (h.settings.lowPower) " · Baixo consumo: imagens paradas" else "",
+                    Text("Armazenamento: ${RollRules.fmtBytes(storage)}" + if (h.settings.lowPower) " · Baixo consumo: imagens paradas" else "",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
                     RollRules.cleanNoteText(h.settings.videoCleanNote)?.let { note ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {

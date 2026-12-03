@@ -54,7 +54,7 @@ class WebHostService : Service() {
 
         fun ensureChannel(ctx: Context) {
             if (Build.VERSION.SDK_INT >= 26) ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Web Host (painel no navegador)", NotificationManager.IMPORTANCE_LOW).apply { description = "Mostra quando o painel está ligado e os pedidos de pareamento."; setShowBadge(false) })
+                NotificationChannel(CHANNEL, "Painel no PC", NotificationManager.IMPORTANCE_LOW).apply { description = "Mostra quando o painel está ligado e os pedidos de pareamento."; setShowBadge(false) })
         }
     }
 
@@ -161,7 +161,7 @@ class WebHostService : Service() {
         } else {
             val where = st.url() ?: "aguardando rede Wi-Fi"
             val dev = st.devices.size.let { if (it == 0) "nenhum aparelho pareado" else if (it == 1) "1 aparelho pareado" else "$it aparelhos pareados" }
-            b.setContentTitle(if (st.running) "Web Host ligado (só leitura)" else "Ligando o Web Host…").setContentText("$where · $dev · HTTP sem criptografia")
+            b.setContentTitle(if (st.running) "Painel no PC ligado (só leitura)" else "Ligando o painel…").setContentText("$where · $dev · HTTP sem criptografia")
         }
         return b.build()
     }
