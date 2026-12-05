@@ -247,7 +247,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
             balanceFailures = (balanceFailures + 1).coerceAtMost(6)
         }
         finally { if (manual) _refreshing.value = false }
-        if (manual) c.chain.status.value.error?.let { toast(it) }
+        if (manual) {
+            c.chain.status.value.error?.let { toast(it) }
+            c.history.clearSeriesCache()
+            _chartRetry.value += 1
+        }
         // histórico real + recompensas + preço médio estimado: em segundo plano, sem segurar a tela
         if (withHistory && historyJob?.isActive != true) historyJob = viewModelScope.launch(Dispatchers.Default) {
             com.coinportracker.core.catchingNonCancel { c.history.sync(c.db.wallets().all().filter { !it.archived && c.chain.isWatch(it) }) }
@@ -267,12 +271,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app), UiModel {
 
     // Gráfico do portfólio
     private val _range = MutableStateFlow(ChartRange.M1)
+    private val _chartRetry = MutableStateFlow(0)
     override val range = _range.asStateFlow()
     override fun setRange(r: ChartRange) { _range.value = r }
     /** Valor REAL do portfólio no tempo (v3): reconstruído do histórico on-chain, não "saldo atual × preço antigo". */
     override val chart: StateFlow<ChartData?> = combine(_range,
-        hub.filter { it.ready }.map { h -> listOf(h.agg.assets.map { it.key to it.amount.toDouble() }, h.currency, h.settings.investedCurrency, h.settings.invested != null, h.fx != null) }.distinctUntilChanged(),
-        c.history.version) { r, _, _ -> r }
+        hub.filter { it.ready }.map { h -> listOf(h.agg.assets.map { it.key to it.amount.toDouble() }, h.currency, h.settings.investedCurrency, h.settings.investedTotal, h.settings.investedSince, h.fx != null) }.distinctUntilChanged(),
+        c.history.version, _chartRetry) { r, _, _, _ -> r }
         .mapLatest { r ->
             val ps = c.portfolio.state.value
             runCatching { c.history.chart(r, hub.value, emptyList(), ps.assets) }.getOrNull()

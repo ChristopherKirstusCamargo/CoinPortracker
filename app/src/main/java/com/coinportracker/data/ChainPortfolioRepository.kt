@@ -255,9 +255,13 @@ class ChainPortfolioRepository(
                 val http = q[k]
                 val streamed = stored[k]?.takeIf { row -> row.fetchedAt > lastLlamaAt && row.usd > 0 }
                 when {
-                    http != null -> com.coinportracker.onchain.LiveQuotes.merge(v, http, now, maxDiff = 0.08)
-                    streamed != null && v.usd > 0 && kotlin.math.abs(streamed.usd / v.usd - 1) <= 0.12 ->
-                        com.coinportracker.onchain.LiveQuotes.merge(v, streamed.usd, streamed.fetchedAt, maxDiff = 0.12)
+                    http != null -> {
+                        val fromLlama = com.coinportracker.onchain.LiveQuotes.merge(v, http, now, maxDiff = MAX_LIVE_DIFF)
+                        if (fromLlama !== v || stored[k] == null || now - v.fetchedAt <= 120_000L) fromLlama
+                        else com.coinportracker.onchain.LiveQuotes.merge(stored[k]!!.toLive(), http, now, maxDiff = MAX_LIVE_DIFF)
+                    }
+                    streamed != null && now - streamed.fetchedAt <= STREAM_FRESH_MS ->
+                        com.coinportracker.onchain.LiveQuotes.merge(v, streamed.usd, streamed.fetchedAt, maxDiff = MAX_LIVE_DIFF)
                     else -> v
                 }
             }
@@ -271,8 +275,9 @@ class ChainPortfolioRepository(
     }
 
     /**
-     * Último negócio da Kraken (WebSocket). Só grava se estiver a até 12% do preço já guardado
-     * (ou se ainda não houver preço). Não substitui quantidade on-chain.
+     * Último negócio da Kraken (WebSocket). Aceita variações de até [MAX_LIVE_DIFF] (35%) para não travar
+     * em quedas/altas bruscas e ignora micro-variações abaixo de [MIN_STREAM_DELTA] (0,01%) para evitar
+     * regravações constantes. Não substitui quantidade on-chain.
      */
     suspend fun noteStreamPrices(updates: Map<String, Double>) {
         if (updates.isEmpty()) return
@@ -284,7 +289,10 @@ class ChainPortfolioRepository(
             for ((k, usd) in updates) {
                 if (k !in want || usd <= 0.0 || usd.isNaN() || usd.isInfinite()) continue
                 val prev = current[k]
-                if (prev != null && prev.usd > 0 && kotlin.math.abs(usd / prev.usd - 1) > 0.12) continue
+                if (prev != null && prev.usd > 0) {
+                    val relDiff = kotlin.math.abs(usd / prev.usd - 1)
+                    if (relDiff > MAX_LIVE_DIFF || relDiff < MIN_STREAM_DELTA) continue
+                }
                 val ch = prev?.change24h?.let { c ->
                     val base = prev.usd / (1 + c / 100.0)
                     if (base > 0) (usd / base - 1) * 100 else c
@@ -325,6 +333,11 @@ class ChainPortfolioRepository(
         const val FX_KEY = "fx:usdbrl"
         /** No ciclo rápido, o DefiLlama (cache de minutos) não é chamado mais de uma vez a cada 30 s. */
         const val FAST_LLAMA_MS = 30_000L
+        /** Limite de sanidade para cotações ao vivo (35%): absorve flash crashes sem aceitar erros de 5x/10x. */
+        internal const val MAX_LIVE_DIFF = 0.35
+        /** Banda morta do stream (0,01%): evita gravar micro-oscilações repetidas no banco. */
+        internal const val MIN_STREAM_DELTA = 0.0001
+        private const val STREAM_FRESH_MS = 60_000L
 
         fun TokenHolding.toEntity(walletId: Long, now: Long) = ChainHoldingEntity(walletId, network.name, tokenKey, symbol, name, decimals, amount.toPlainString(),
             iconUrl, priceKey, kind.name, verified, flaggedScam, priceUsdHint, coingeckoId, now)

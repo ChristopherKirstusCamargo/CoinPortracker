@@ -1,5 +1,19 @@
 # Changelog
 
+## 15.0.2 — 05/12/2026
+
+**Estabilidade de cotações em alta volatilidade & gráfico de 30 dias.** Corrige a oscilação de saldo em quedas/altas bruscas, evita que `"Mercado em 30 dias"` trave em `R$ 0,00` e garante recálculo imediato ao alterar `"Quanto você pagou"`.
+
+**Assinatura**
+- Mesma chave de release da 15.0.1, 15.0.0 e 14.0.0 (certificado SHA-256 `567740b090706df5666afbc63c02b1ed484d9bf152d3338c35c2ec8197b3d85c`), então instala por cima da 15.0.1 (e das anteriores da série 14/15) sem desinstalar.
+- SHA-256 do APK: `e8da2e4c64951aaa1695d928d0d3eabd505b40cabc7382d299ad2b8adaa383b8`.
+
+**Correções**
+- **Fim da oscilação ping-pong de saldo:** ampliado o limite de sanidade em [ChainPortfolioRepository.kt](app/src/main/java/com/coinportracker/data/ChainPortfolioRepository.kt) para `35%` (`MAX_LIVE_DIFF`) tanto no sync HTTP quanto no WebSocket da Kraken, impedindo que quedas/altas bruscas (>8%–12%) fiquem alternando entre a cotação ao vivo e o cache atrasado do DefiLlama.
+- **Menos ruído na interface:** adicionada banda morta de `0,01%` (`MIN_STREAM_DELTA`) em `noteStreamPrices` e intervalo de `2 s` no flush do WebSocket em [ChainWatch.kt](app/src/main/java/com/coinportracker/onchain/ChainWatch.kt).
+- **Mercado em 30 dias protegido:** em [HistoryRepository.kt](app/src/main/java/com/coinportracker/data/HistoryRepository.kt), quando a API histórica falha ou retorna vazia, o gráfico não exibe mais `R$ 0,00 (0,00%)` falso e recua para as fotos salvas do patrimônio.
+- **Recálculo imediato ao editar total pago:** [MainViewModel.kt](app/src/main/java/com/coinportracker/ui/MainViewModel.kt) agora reage diretamente a `investedTotal` e `investedSince` e limpa o cache de séries no pull-to-refresh manual.
+
 ## 15.0.1 — 03/12/2026
 
 **Painel no PC com logos das moedas.** Correção visível no dashboard de mesa: SOL, BTC e os demais ativos conhecidos passam a aparecer com o mesmo ícone já usado no app.

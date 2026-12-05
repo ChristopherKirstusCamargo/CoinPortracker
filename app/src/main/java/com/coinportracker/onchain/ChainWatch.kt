@@ -174,7 +174,7 @@ class ChainWatch(private val http: HttpClient) {
                     if (ticks.isEmpty()) continue
                     buf.putAll(ticks)
                     val now = System.currentTimeMillis()
-                    if (now - lastFlush >= 400L) {
+                    if (now - lastFlush >= 2_000L) {
                         val snap = HashMap(buf)
                         buf.clear()
                         lastFlush = now
